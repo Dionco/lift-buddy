@@ -1,6 +1,8 @@
 # A buddy in Lift Buddy
 
-An exploration from December 2026. Nothing of it is in the app yet.
+An exploration from December 2026, made before the buddy was built.
+
+**What was chosen:** Kilroy is the buddy in the app, in `src/components/Buddy.tsx`. Bumper joins it on Session done for a new best of 2 kg or more. It is on from the start, and History has an off switch. ADR-0015 has the rules. Where this page and the code differ, the code is right.
 
 Open `index.html` in a browser to see six buddies in the app's own screens. The training data there is made up.
 
@@ -44,18 +46,9 @@ The first row that fits wins. This follows `research/behaviour.md`. The table in
 ## How to build it
 
 - One drawing component with CSS keyframes, and one pure function that picks the state. About 350 lines, no new package, 3 to 8 kB extra to download.
-- Store only the setting: Off, At moments or Present.
+- Store only the setting. The app has On and Off; "only at moments" was left out as one choice too many.
 - Motion ends within five seconds. Only a blink stays. Moving parts inside a drawing cost a lot of battery in Safari's engine, so check this on a real iPhone.
 - `aria-hidden`, and still drawings when the phone asks for less motion.
-
-## Open choices for the owner
-
-1. Which buddy?
-2. May it stand on Session done, which was made calmer on purpose?
-3. Every new best, or only from 2 kg? The advice is from 2 kg, about three times per program.
-4. On from the start, or off?
-
-If it gets built, it needs one sentence in ADR-0008 (the 2 kg limit) and a new ADR: "The buddy shows training state. It never reacts to readiness, absence or a falling lift."
 
 ## Not checked
 

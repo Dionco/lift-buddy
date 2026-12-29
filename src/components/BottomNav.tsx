@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { useTrainingStore } from '@/store/useTrainingStore';
 
 export type Tab = 'train' | 'progress' | 'history' | 'guide';
 
@@ -17,31 +18,36 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ activeTab, onTabChange, children }: BottomNavProps) {
+  const showBuddy = useTrainingStore((s) => s.showBuddy);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 bg-[linear-gradient(rgba(255,255,255,0),#fff_28px)] pb-[max(12px,calc(env(safe-area-inset-bottom)-8px))] pt-8">
-      <div className="mx-auto flex max-w-[480px] flex-col gap-2.5 px-3 [&>*]:pointer-events-auto">
-        {children}
-        <nav aria-label="Main" className="flex h-[68px] items-center rounded-[34px] bg-box p-1.5">
-          {TABS.map(({ id, label, icon }) => {
-            const on = id === activeTab;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-current={on ? 'page' : undefined}
-                onClick={() => onTabChange(id)}
-                className={`flex h-14 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-[28px] text-t14 !leading-tight max-[359px]:text-[0.8125rem] ${
-                  on ? 'bg-white font-strong text-clay' : 'text-soft active:bg-track'
-                }`}
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d={icon} />
-                </svg>
-                {label}
-              </button>
-            );
-          })}
-        </nav>
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50">
+      <div className="h-5 bg-gradient-to-b from-white/0 to-white" />
+      {/* The same ground as under the rest bar: it catches taps, and has room for the buddy's head. */}
+      <div className={`pointer-events-auto bg-white pb-[max(12px,calc(env(safe-area-inset-bottom)-8px))] ${children && showBuddy ? 'pt-10' : 'pt-3'}`}>
+        <div className="mx-auto flex max-w-[480px] flex-col gap-2.5 px-3">
+          {children}
+          <nav aria-label="Main" className="flex h-[68px] items-center rounded-[34px] bg-box p-1.5">
+            {TABS.map(({ id, label, icon }) => {
+              const on = id === activeTab;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={on ? 'page' : undefined}
+                  onClick={() => onTabChange(id)}
+                  className={`flex h-14 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-[28px] text-t14 !leading-tight max-[359px]:text-[0.8125rem] ${
+                    on ? 'bg-white font-strong text-clay' : 'text-soft active:bg-track'
+                  }`}
+                >
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={icon} />
+                  </svg>
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       </div>
     </div>
   );

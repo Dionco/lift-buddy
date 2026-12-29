@@ -66,10 +66,10 @@ export function Choices<T extends string | number>({
   );
 }
 
-/** Scrolling page of a tab. Leaves room for the menu bar that floats over it. */
+/** Scrolling page of a tab. Leaves room for the menu bar that floats over it, and the buddy on top. */
 export function Page({ children, className = 'pt-6' }: { children: ReactNode; className?: string }) {
   return (
-    <main className="mx-auto max-w-[480px] pb-[calc(150px+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
+    <main className="mx-auto max-w-[480px] pb-[calc(210px+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
       <div className={`px-5 ${className}`}>{children}</div>
     </main>
   );

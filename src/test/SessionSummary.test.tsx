@@ -31,7 +31,7 @@ function finish(at: [number, number, number] | null, exercises: ExerciseLog[] = 
 }
 
 beforeEach(() => {
-  useTrainingStore.setState({ sessions: [], loadingIncrement: 2.5, trainingMaxes: { squat: 180, bench: 120, deadlift: 220 } });
+  useTrainingStore.setState({ sessions: [], showBuddy: true, loadingIncrement: 2.5, trainingMaxes: { squat: 180, bench: 120, deadlift: 220 } });
 });
 
 describe('SessionSummary', () => {
@@ -81,6 +81,33 @@ describe('SessionSummary', () => {
     finish(null, [single(EXERCISES.bench, 110)]);
     expect(screen.getByRole('heading', { name: 'Bench Press, new best' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Plates on each side: 25, 20 kg' })).toBeInTheDocument();
+  });
+
+  describe('the buddy', () => {
+    const buddies = () => document.querySelectorAll('.buddy').length;
+    const before = (...exercises: ExerciseLog[]) =>
+      useTrainingStore.setState({ sessions: [{ id: 'old', startTime: 1, endTime: 2, exercises }] });
+
+    it('comes out once, also with two new bests', () => {
+      before(single(EXERCISES.squat, 140), single(EXERCISES.bench, 105));
+      finish(null, [single(EXERCISES.squat, 150), single(EXERCISES.bench, 110)]);
+      expect(screen.getAllByRole('heading', { name: /new best/ })).toHaveLength(2);
+      expect(buddies()).toBe(1);
+    });
+
+    it('stays away for a new best of less than 2 kg, and without one', () => {
+      before(single(EXERCISES.squat, 141), single(EXERCISES.bench, 105));
+      finish(null, [single(EXERCISES.squat, 142.5), single(EXERCISES.bench, 100)]);
+      expect(screen.getByRole('heading', { name: 'Squat, new best' })).toBeInTheDocument();
+      expect(buddies()).toBe(0);
+    });
+
+    it('stays away when it is switched off', () => {
+      before(single(EXERCISES.bench, 105));
+      useTrainingStore.setState({ showBuddy: false });
+      finish(null, [single(EXERCISES.bench, 110)]);
+      expect(buddies()).toBe(0);
+    });
   });
 
   it('shows the new training maxes before they are saved', () => {

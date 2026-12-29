@@ -121,6 +121,10 @@ The standard accessory progress rule: pick a rep range (e.g. 8–12). Each sessi
 **Personal Record (PR)**:
 A new all-time-high top-set **e1RM** for a Main Lift (any rep range), from a set that counts for an estimate. Called "new best" in the app. Celebratory; surfaced in the Session Summary and in History. Independent of the **Progress Signal** — a PR is a moment, the slope is a trend. Rep-range caveats apply (a 10-rep PR and a 3-rep PR are different milestones).
 
+**Buddy**:
+The head from the logo, on the right end of the black button. It shows training state: how much of the rest has passed, a missed lift, trained today. Never **Readiness**, absence or a **Fatigue Signal** (ADR-0015). **Bumper** is the clay plate that joins it on the Session Summary for a new best of 2 kg or more.
+_Avoid_: mascot, Kilroy (the name used while designing it)
+
 **Volume**:
 Sum of working sets per muscle group per week, where a working set is `RPE ≥ 7` (warmups excluded). Not the canonical progress signal — instead, a recoverability metric measured against **MEV / MAV / MRV** landmarks per muscle group. Compound lifts contribute to **each of their primary muscles** (a Squat working set counts toward both Quads and Glutes; a Bench working set counts toward Chest, Front Delts, and Triceps). Secondary muscles — stabilisers and supporting movers — are displayed on the exercise but do **not** count toward weekly volume; the band thresholds are calibrated against direct/primary stimulus only.
 

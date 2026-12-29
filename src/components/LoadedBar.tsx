@@ -1,4 +1,6 @@
 import { platesPerSide } from '@/lib/workoutPlan';
+import { Buddy } from './Buddy';
+import { Bumper } from './Bumper';
 
 /** Width and height per plate: real proportions, but wide enough for the number. */
 const PLATES: Record<number, [number, number]> = {
@@ -10,8 +12,9 @@ const FIRST_PLATE = 112;
 /**
  * One end of the bar as it was loaded, from edge to edge of the page. Pale is
  * recorded, solid is a new best. Nothing when the weight can't be loaded exactly.
+ * `withBuddy` puts the buddy on it, and Bumper on the floor if the plates leave room.
  */
-export function LoadedBar({ weight, isBest }: { weight: number; isBest: boolean }) {
+export function LoadedBar({ weight, isBest, withBuddy }: { weight: number; isBest: boolean; withBuddy: boolean }) {
   const plates = platesPerSide(weight);
   if (!plates) return null;
   let end = FIRST_PLATE;
@@ -47,6 +50,9 @@ export function LoadedBar({ weight, isBest }: { weight: number; isBest: boolean 
           </text>
         </g>
       ))}
+      {withBuddy && <Buddy pose="best" x="3" y="0.3" width="88" height="88" />}
+      {/* On the floor under the sleeve, so it doesn't read as one more plate on the bar. */}
+      {withBuddy && end <= 314 && <g transform="translate(352 138)"><Bumper /></g>}
     </svg>
   );
 }

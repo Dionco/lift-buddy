@@ -52,6 +52,7 @@ iOS deployment target: **17.0**. Signing uses a free Apple Developer "Personal T
 - Colours, type sizes and corners come from the tokens in `tailwind.config.ts`. Solid clay means now or a new best, pale clay means recorded, black means selected. Clay is never used for destructive actions.
 - The Guide (`GuideTab.tsx`) follows `docs/powerlifting-knowledge.md`. Change both together.
 - The logo is `docs/logo/buddy.svg`, with a simpler drawing for the browser tab in `public/icon.svg`. After changing either, run `node docs/logo/build.mjs` to remake all icons and the iOS splash.
+- The buddy (`Buddy.tsx`, poses in `src/lib/buddyPose.ts`) shows training state and never reacts to readiness, absence or a falling lift (ADR-0015). It is silent, and it holds still between changes.
 - Mobile-first, one-handed use: 44px+ touch targets, generous padding.
 - Recharts for all charts (already a dependency).
 - Dexie is installed but unused — persistence is handled by Zustand's `persist` middleware.

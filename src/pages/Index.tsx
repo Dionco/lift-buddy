@@ -16,6 +16,7 @@ import { ReadinessCheck } from '@/components/ReadinessCheck';
 import { TrainingMaxesSetup } from '@/components/TrainingMaxesSetup';
 import { ActiveWorkout, type SessionStats } from '@/components/ActiveWorkout';
 import { SessionBar } from '@/components/SessionBar';
+import { TrainBuddy } from '@/components/BuddyOnPill';
 import { SessionSummary } from '@/components/SessionSummary';
 import { Pill } from '@/components/kit';
 
@@ -130,10 +131,12 @@ const Index = () => {
                 doneSets={stats.doneSets}
                 totalSets={stats.totalSets}
                 onResume={() => setMinimized(false)}
+                withBuddy={minimized}
               />
             ) : activeTab === 'train' && location ? (
-              <Pill onClick={restDay ? advanceProgramCursor : startToday} className="!min-h-[60px]">
+              <Pill onClick={restDay ? advanceProgramCursor : startToday} className="relative !min-h-[60px]">
                 {restDay ? 'Go to the next day' : 'Start session'}
+                <TrainBuddy restDay={restDay} />
               </Pill>
             ) : null}
           </BottomNav>

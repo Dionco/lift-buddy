@@ -39,7 +39,7 @@ export function ActiveWorkout({ onFinish, onMinimize, onDiscard, onStatsChange }
   const program = useTrainingStore((s) => s.program);
   const trainingMaxes = useTrainingStore((s) => s.trainingMaxes);
   const loadingIncrement = useTrainingStore((s) => s.loadingIncrement);
-  const { updateSet, addExercise, addSetToExercise, removeSet, removeExercise, reorderExercises, setSetCount, lowerTrainingMax, startRest } =
+  const { updateSet, addExercise, addSetToExercise, removeSet, removeExercise, reorderExercises, setSetCount, lowerTrainingMax, startRest, endRest } =
     useTrainingStore.getState();
 
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
@@ -113,6 +113,7 @@ export function ActiveWorkout({ onFinish, onMinimize, onDiscard, onStatsChange }
       const moreToday = after.some((e) => e.sets.some((s) => !s.completed));
       const fixed = moreHere ? slot.prescription?.restSeconds : undefined;
       if (moreToday) startRest(fixed ?? suggestRest(reps, slot.exercise));
+      else endRest();
     }
     close();
   };
@@ -176,7 +177,7 @@ export function ActiveWorkout({ onFinish, onMinimize, onDiscard, onStatsChange }
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto max-w-[480px] px-2.5 pb-36 pt-2.5">
+        <div className="mx-auto max-w-[480px] px-2.5 pb-[calc(144px+env(safe-area-inset-bottom))] pt-2.5">
           {slots.map((slot, i) => (
             <ExerciseBox
               key={slot.log.id}
@@ -366,7 +367,7 @@ function SetRow({ ref_, name, n, set, isNext, step, onWeight, onReps, onType, on
   const { weight, reps, rpe, done } = set;
   const plain = 'h-12 touch-manipulation text-center text-t20 !leading-none';
   return (
-    <li ref={ref_} className={`${ROW} min-h-[54px] scroll-mb-32 scroll-mt-4`}>
+    <li ref={ref_} className={`${ROW} min-h-[54px] scroll-mb-[calc(150px+env(safe-area-inset-bottom))] scroll-mt-4`}>
       <span className={`text-t15 ${isNext ? 'font-strong' : 'text-soft'}`}>{n}</span>
       {done ? (
         <>

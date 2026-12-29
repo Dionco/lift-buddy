@@ -1,0 +1,10 @@
+/* Rolls in without slipping (1px along is 1.69deg round, at a radius of 34) and stops dead. */
+@media (prefers-reduced-motion: no-preference) {
+  .bumper { animation: bumper-roll-in 1.1s ease-in-out; }
+}
+@keyframes bumper-roll-in {
+  from { transform: translateX(76px) rotate(128deg); animation-timing-function: ease-out; }
+  55% { transform: translateX(-5px) rotate(-8.4deg); }
+  80% { transform: translateX(1.5px) rotate(2.5deg); }
+  to { transform: none; }
+}
