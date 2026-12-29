@@ -8,7 +8,7 @@ The head from the logo shows where the lifter is in their training. Its home is 
 | That rest follows a missed lift | The same height, eyes open, leaning towards the lifter |
 | The rest is over | Standing, for at most ten minutes |
 | Today is a rest day, or a Session ended today | Asleep |
-| The Session has a new best of 2 kg or more | On the Session Summary it puts the plates on the bar with its hands, one by one: a heavy plate takes both hands and a push, a small one it throws. Then it somersaults over them, lands next to them and holds on to the bar. Bumper, the clay plate, rolls in on the floor if there is room |
+| The Session has a new best of 2 kg or more | On the Session Summary it puts the plates on the bar with its hands, one by one: a heavy plate takes both hands and a push, a small one it throws. Then it somersaults over them, lands next to them and holds on to the bar. |
 | Anything else | Awake |
 
 It also turns up in a few other places. There it stands still, because nothing is happening at that moment. Only at the end of a block does it come up once. There is one buddy at a time: while a workout runs it is on the bar of that workout and not on the week bar, and when it looks over a sheet it has left the loaded bar behind it. The Guide is the exception, because it explains the four heights.
@@ -17,10 +17,9 @@ It also turns up in a few other places. There it stands still, because nothing i
 |---|---|
 | Week bar in Progress and View program | It stands on this week |
 | "What do you want to do next?" at the end of a block | It looks over the edge of the sheet |
-| New training maxes at the end of the program | Bumper next to each one that went up. Nothing next to the others |
 | A past Session with a new best of 2 kg or more | The same loaded bar as on the Session Summary |
 | The Guide, under Resting | What its height means |
-| The picture of a new best, behind Share | The loaded bar, with the characters if the best is 2 kg or more. Only the lift, the weight and the reps are on it |
+| The picture of a new best, behind Share | The loaded bar, with the buddy if the best is 2 kg or more. Only the lift, the weight and the reps are on it |
 
 It has hands only at the loaded bar, where there is something to hold. The logo, the button and all other places show the head alone.
 

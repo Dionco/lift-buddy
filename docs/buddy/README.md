@@ -2,7 +2,7 @@
 
 An exploration from December 2026, made before the buddy was built.
 
-**What was chosen:** Kilroy is the buddy in the app, in `src/components/Buddy.tsx`. Bumper joins it on Session done for a new best of 2 kg or more. Both turn up in a few more places, which ADR-0015 lists. It is on from the start, and History has an off switch. ADR-0015 has the rules. Where this page and the code differ, the code is right.
+**What was chosen:** Kilroy is the buddy in the app, in `src/components/Buddy.tsx`. It also turns up in a few more places, which ADR-0015 lists. Bumper was in the app for a short time and was taken out again. It is on from the start, and History has an off switch. ADR-0015 has the rules. Where this page and the code differ, the code is right.
 
 Open `index.html` in a browser to see six buddies in the app's own screens. The training data there is made up.
 

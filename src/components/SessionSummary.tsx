@@ -14,7 +14,6 @@ import { sessionStats } from '@/lib/sessionStats';
 import { dayTitle, formatKg, platesPerSide } from '@/lib/workoutPlan';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { BottomSheet, Pill, Section } from './kit';
-import { Bumper } from './Bumper';
 import { LoadedBar } from './LoadedBar';
 import { ShareBest } from './ShareBest';
 
@@ -119,7 +118,7 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
 
       {next?.programComplete && Object.keys(newMaxes).length > 0 && (
         <Section title="Your new training maxes" className="mt-10">
-          <ul className="mt-0.5 [container-type:inline-size]">
+          <ul className="mt-0.5">
             {MAXES.map(({ key, name }) => {
               const max = newMaxes[key];
               const before = trainingMaxes?.[key];
@@ -131,10 +130,7 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
                       <span className="block text-t15 text-soft">{before === max ? 'Same as before' : `Was ${formatKg(before)} kg`}</span>
                     )}
                   </span>
-                  {showBuddy && max > before! && (
-                    <svg aria-hidden="true" viewBox="-34 -34 68 68" className="buddy-still ml-auto size-11 shrink-0 [@container(max-width:14.25rem)]:hidden"><Bumper /></svg>
-                  )}
-                  <span className="min-w-[5.5rem] whitespace-nowrap text-right text-t24">
+                  <span className="whitespace-nowrap text-t24">
                     {formatKg(max)}<span className="text-t15 font-normal tracking-normal text-soft"> kg</span>
                   </span>
                 </li>

@@ -1,12 +1,10 @@
-import { act, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadingTimes } from '@/components/loadBar';
+import { loadingTimes, SETTLE } from '@/components/loadBar';
 import { LoadedBar } from '@/components/LoadedBar';
 
-const bumpers = () => document.querySelectorAll('.bumper').length;
-
 describe('the buddy loads the bar', () => {
-  let made: { play: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn>; onfinish?: () => void }[];
+  let made: { play: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> }[];
   let see: (isIntersecting: boolean) => void;
   // jsdom has no animations.
   beforeEach(() => {
@@ -30,15 +28,12 @@ describe('the buddy loads the bar', () => {
   beforeEach(() => { Object.defineProperty(SVGSVGElement.prototype, 'viewBox', { configurable: true, value: { baseVal: { width: 393 } } }); });
   afterEach(() => { if (width) Object.defineProperty(SVGSVGElement.prototype, 'viewBox', width); });
 
-  it('waits until the bar is in view, and Bumper comes when it is done', () => {
+  it('waits until the bar is in view', () => {
     render(<LoadedBar weight={140} isBest withBuddy />);
     see(false);
     expect(made[0].play).not.toHaveBeenCalled();
     see(true);
     made.forEach(({ play }) => expect(play).toHaveBeenCalledOnce());
-    expect(bumpers()).toBe(0);
-    act(() => made[0].onfinish!());
-    expect(bumpers()).toBe(1);
   });
 
   it('stops, with the plates on the bar, when the buddy leaves', () => {
@@ -59,7 +54,6 @@ describe('the buddy loads the bar', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     render(<LoadedBar weight={140} isBest withBuddy />);
     expect(made).toHaveLength(0);
-    expect(bumpers()).toBe(1);
   });
 });
 
@@ -71,7 +65,7 @@ describe('the times', () => {
       end += 40;
       return { kg, x, width: 36, height: kg > 5 ? 168 : 76 };
     });
-    return loadingTimes(plates, Math.max(393, end + 30), end <= 314);
+    return loadingTimes(plates, Math.max(393, end + 30));
   };
 
   it.each([25, 1.25])('are over within five seconds, however many plates of %s kg there are', (kg) => {
@@ -84,7 +78,7 @@ describe('the times', () => {
         expect(leave).toBeGreaterThan(hit);
         expect(end).toBe(trips[i + 1]?.start ?? crouch);
       });
-      expect(land + (count <= 5 ? 1100 : 340), `${count} plates`).toBeLessThan(5000);
+      expect(land + SETTLE, `${count} plates`).toBeLessThan(5000);
     }
   });
 
