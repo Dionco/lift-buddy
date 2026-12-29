@@ -67,7 +67,7 @@ For focused domain consultations during development, use the `/plift` skill.
 
 ### Installed skills
 
-Skill files live in `.claude/skills/` (gitignored) and are pinned in `skills-lock.json`. Taste (`/design-taste-frontend`, `/taste-copywriting`), Impeccable (`/impeccable`) and Ponytail (`/ponytail`, `/ponytail-review`, ...) are restored by the cloud environment's setup script. To restore them elsewhere:
+Skill files live in `.claude/skills/` (gitignored) and are pinned in `skills-lock.json`. Taste (`/design-taste-frontend`, `/taste-copywriting`), Impeccable (`/impeccable`), Logo Design (`/logo-design`) and Ponytail (`/ponytail`, `/ponytail-review`, ...) are restored by the cloud environment's setup script. To restore them elsewhere:
 
 ```bash
 npx -y skills@1.13.0 install --frozen-lockfile -a claude-code
