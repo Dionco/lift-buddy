@@ -9,9 +9,9 @@ import {
   computeNextCursor,
   findDayById,
 } from '@/lib/programCursor';
-import { ReviewExercise, ReviewSet, reviewSession } from '@/lib/sessionReview';
+import { ReviewExercise, reviewSession } from '@/lib/sessionReview';
 import { sessionStats } from '@/lib/sessionStats';
-import { daySummary, dayTitle, formatKg } from '@/lib/workoutPlan';
+import { dayTitle, formatKg } from '@/lib/workoutPlan';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { BottomSheet, Pill, Section } from './kit';
 import { LoadedBar } from './LoadedBar';
@@ -45,7 +45,7 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
     () => (session.programDayId ? findDayById(program, session.programDayId) : null),
     [program, session.programDayId],
   );
-  const { exercises, verdict } = useMemo(
+  const exercises = useMemo(
     () => reviewSession({ session, sessions, program, place, trainingMaxes, loadingIncrement }),
     [session, sessions, program, place, trainingMaxes, loadingIncrement],
   );
@@ -88,7 +88,9 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
     onProgramComplete(newMaxes);
   };
 
-  const { readiness } = session;
+  const lifts = exercises.filter((e) => e.lift);
+  const others = exercises.filter((e) => !e.lift);
+
   return (
     <main className="mx-auto max-w-[480px] px-5 pt-[max(6px,env(safe-area-inset-top))]">
       <button type="button" aria-label="Back to the workout" onClick={onBack} className="-ml-3 grid size-11 place-items-center">
@@ -101,22 +103,19 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
         {Math.round(stats.totalVolume).toLocaleString('en-GB')} kg in total, {stats.durationMinutes ?? 0}{' '}
         {stats.durationMinutes === 1 ? 'minute' : 'minutes'}
       </p>
-      {verdict && <p className="mt-3.5 text-t17 font-strong [text-wrap:pretty]">{verdict}</p>}
 
-      <div className="mt-7">
-        {exercises.map((item) => <ExerciseReview key={item.exercise.id} item={item} />)}
-      </div>
+      {lifts.map((item) => <LiftReview key={item.exercise.id} item={item} />)}
 
-      {nextDay && (
-        <section className="mt-2 rounded-box bg-box px-4 py-3.5">
-          <h2 className="text-t15 text-soft">Next, week {nextWeek.weekNumber}, day {next.next.dayIndex + 1}</h2>
-          <p className="text-t17 font-strong [text-wrap:balance]">{dayTitle(nextDay)}</p>
-          <p className="text-t15 text-soft [text-wrap:pretty]">{daySummary(nextDay).replace(/ × /g, '\u00a0×\u00a0')}</p>
-        </section>
+      {others.length > 0 && (
+        <Section title={lifts.length > 0 ? 'Other exercises' : 'What you did'} className="mt-10">
+          <ul className="mt-0.5">
+            {others.map((item) => <ExerciseRow key={item.exercise.id} item={item} />)}
+          </ul>
+        </Section>
       )}
 
       {next?.programComplete && Object.keys(newMaxes).length > 0 && (
-        <Section title="Your new training maxes">
+        <Section title="Your new training maxes" className="mt-10">
           <ul className="mt-0.5">
             {MAXES.map(({ key, name }) => {
               const max = newMaxes[key];
@@ -139,34 +138,30 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
         </Section>
       )}
 
-      <Section title="Note">
-        {readiness && (
-          <p className="mt-1 text-t15 text-soft">
-            Before you started: {readiness.sleep} {readiness.sleep === 1 ? 'hour' : 'hours'} of sleep,{' '}
-            <span className="whitespace-nowrap">energy {readiness.energy} of 5,</span>{' '}
-            <span className="whitespace-nowrap">soreness {readiness.soreness} of 5</span>
-          </p>
-        )}
+      <Section title="Note" className="mt-10">
         <textarea
           aria-label="Note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="How did it feel?"
-          rows={3}
+          rows={2}
           className="mt-2.5 block w-full scroll-mb-32 resize-none rounded-box bg-box px-4 py-3.5 text-t17 !leading-normal outline-none placeholder:text-soft focus:ring-2 focus:ring-ink"
         />
       </Section>
 
-      {next?.programComplete ? (
-        <>
-          <p className="mb-4 mt-7 text-t17 !leading-normal text-ink-2">
-            Your heaviest lifts today can be your new training maxes. You check them first, then the program starts again
-            at week 1.
-          </p>
-          <Pill quiet onClick={saveAndStay} className="w-full">Save, start again later</Pill>
-        </>
-      ) : (
-        place && <Pill quiet onClick={saveAndStay} className="mt-7 w-full">Save, and do this day again</Pill>
+      {nextDay && (
+        <p className="mt-7 text-t15 text-soft [text-wrap:pretty]">
+          Next: <span className="font-strong text-ink">{dayTitle(nextDay)}</span>,{' '}
+          <span className="whitespace-nowrap">week {nextWeek.weekNumber}, day {next.next.dayIndex + 1}</span>
+        </p>
+      )}
+      {next?.programComplete && (
+        <p className="mt-7 text-t15 text-soft">You check your new maxes first. Then the program starts again at week 1.</p>
+      )}
+      {place && (
+        <button type="button" onClick={saveAndStay} className="mt-3 min-h-12 text-t15 font-strong active:opacity-80">
+          {next?.programComplete ? 'Save, start again later' : 'Save, and do this day again'}
+        </button>
       )}
       {/* Stays in reach while the page scrolls, like the main action on the Train tab. */}
       <div className="pointer-events-none sticky bottom-0 -mx-5 bg-[linear-gradient(rgba(255,255,255,0),#fff_28px)] pb-[max(12px,env(safe-area-inset-bottom))] px-3 pt-7">
@@ -195,57 +190,51 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
   );
 }
 
-function ExerciseReview({ item }: { item: ReviewExercise }) {
-  const { exercise, sets, lift, extra, skipped, next } = item;
-  const aside = extra ? 'Extra' : skipped ? 'Skipped' : null;
+/** A main lift: its top set as the bar that was loaded, and the rest in two lines. */
+function LiftReview({ item: { exercise, sets, lift, different } }: { item: ReviewExercise }) {
+  const { top, max, isBest, compare } = lift!;
+  const onlyTopSet = sets.length === 1 && !sets[0].includes(',');
   return (
-    <section className="border-t border-line py-[18px] first:border-t-0 first:pt-0">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className={`text-t20 ${lift?.isBest ? 'text-clay' : ''}`}>{exercise.name}{lift?.isBest && ', new best'}</h2>
-        {aside && <span className="shrink-0 text-t15 font-strong">{aside}</span>}
-      </div>
-      {lift && (
-        <>
-          <p className="mt-1 text-t44">
-            {formatKg(lift.top.weight)}
-            <span className="text-t15 font-normal tracking-normal text-soft"> kg</span> × {lift.top.reps}
-          </p>
-          <LoadedBar weight={lift.top.weight} isBest={lift.isBest} />
-          {lift.max && <p className="text-t17">Estimated max <strong className="font-strong">{lift.max} kg</strong></p>}
-          {lift.compare && <p className="text-t15 text-soft">{lift.compare}</p>}
-        </>
+    <section className="mt-9">
+      <h2 className={`text-t20 ${isBest ? 'text-clay' : ''}`}>{exercise.name}{isBest && ', new best'}</h2>
+      <p className="mt-0.5 text-t44">
+        {formatKg(top.weight)}
+        <span className="text-t15 font-normal tracking-normal text-soft"> kg</span> × {top.reps}
+      </p>
+      <LoadedBar weight={top.weight} isBest={isBest} />
+      {max && (
+        <p className="text-t15 text-soft">
+          <span className="text-ink">Estimated max <strong className="font-strong">{max} kg</strong></span>
+          {compare && `, ${compare[0].toLowerCase()}${compare.slice(1)}`}
+        </p>
       )}
-      <ol className="mt-2.5 grid grid-cols-4 gap-1.5">
-        {sets.map((set) => <SetTile key={set.id} set={set} />)}
-      </ol>
-      {next && (
-        <p className={`mt-2.5 text-t15 ${next.heavier ? 'font-strong text-gain' : 'text-soft'}`}>Next time: {next.text}</p>
-      )}
+      {!onlyTopSet && <SetsLine label="All sets" sets={sets} />}
+      {different && <p className="text-t15 font-strong">{different}</p>}
     </section>
   );
 }
 
-/** Pale is recorded, solid a new best, a black edge fewer reps than planned, dashed not done. */
-function SetTile({ set: { log, planReps, short, isBest } }: { set: ReviewSet }) {
-  const tile = 'flex min-h-[74px] flex-col items-center justify-center rounded-row px-0.5 py-2 text-center text-t14 !leading-tight';
-  const plan = planReps?.replace('-', '–');
-  if (!log) {
-    return (
-      <li className={`${tile} border-[1.5px] border-dashed border-faint text-soft`}>
-        <span className="sr-only">Not done: </span>
-        {plan === 'MR' ? 'Max reps' : `× ${plan}`}
-      </li>
-    );
-  }
-  const look = isBest ? 'bg-clay text-white' : short ? 'ring-[1.5px] ring-inset ring-ink' : 'bg-clay-pale';
-  const detail = isBest ? '' : 'text-ink-2';
-  const reps = <>{log.reps}{short && <> <span className="whitespace-nowrap">of {plan}</span></>}</>;
+function ExerciseRow({ item: { exercise, sets, different, readyForMore } }: { item: ReviewExercise }) {
   return (
-    <li className={`${tile} ${look}`}>
-      <span className="text-t20">{log.weight > 0 ? formatKg(log.weight) : reps}</span>
-      <span className={detail}>{log.reps === 0 ? 'missed' : log.weight > 0 ? <>×{'\u00a0'}{reps}</> : 'reps'}</span>
-      {log.reps > 0 && <span className={detail}>RPE {log.rpe}</span>}
+    <li className="flex min-h-[62px] items-center justify-between gap-3 border-t border-line py-1.5 first:border-t-0">
+      <span className="min-w-0">
+        <span className="block text-t17 font-strong">{exercise.name}</span>
+        <SetsLine sets={sets} />
+      </span>
+      {(different || readyForMore) && (
+        <span className={`shrink-0 text-right text-t15 font-strong ${different ? 'text-soft' : 'text-gain'}`}>
+          {different ?? 'Ready for more'}
+        </span>
+      )}
     </li>
+  );
+}
+
+function SetsLine({ label, sets }: { label?: string; sets: string[] }) {
+  return (
+    <span className="flex flex-wrap gap-x-3 text-t15 text-soft">
+      {sets.map((text, i) => <span key={i}>{i === 0 && label && `${label} `}{text}</span>)}
+    </span>
   );
 }
 
