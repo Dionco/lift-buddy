@@ -125,7 +125,7 @@ export function dayTitle(day: ProgramDay): string {
 }
 
 /** "Close-Grip Bench" → "Close-grip bench", for in running text. */
-function plainName({ name }: Exercise): string {
+export function plainName({ name }: Exercise): string {
   // Names like "RDL" stay as they are.
   return name.replace(/[ -][A-Z](?=[a-z])/g, (letter) => letter.toLowerCase());
 }

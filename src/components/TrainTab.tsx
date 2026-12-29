@@ -181,7 +181,7 @@ export function TrainTab({ sessionRunning, onStartEmpty, onViewPlan, onOpenGuide
         <PlannedDaySheet
           planned={openDay}
           onClose={() => setOpenDay(null)}
-          onMoved={() => {
+          onTrain={() => {
             setOpenDay(null);
             window.scrollTo(0, 0);
           }}

@@ -5,9 +5,9 @@ export type Tab = 'train' | 'plan' | 'progress' | 'history';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'train', label: 'Train', icon: 'M2 12h1.5M20.5 12H22M9 12h6M5.5 9v6M8.5 5.5v13M15.5 5.5v13M18.5 9v6' },
-  { id: 'plan', label: 'Plan', icon: 'M9 6.5h11.5M9 12h11.5M9 17.5h11.5M3.8 6.5h.9M3.8 12h.9M3.8 17.5h.9' },
+  { id: 'plan', label: 'Plan', icon: 'M6.5 5h11a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.5 10h17M8 2.8v3.7M16 2.8v3.7' },
   { id: 'progress', label: 'Progress', icon: 'M3 16.5 9 10.5l4 4 8-8' },
-  { id: 'history', label: 'History', icon: 'M6.5 5h11a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.5 10h17M8 2.8v3.7M16 2.8v3.7' },
+  { id: 'history', label: 'History', icon: 'M3.2 12a8.8 8.8 0 1 0 2.9-6.5L3.2 8.2M3.2 3.6v4.6h4.6M12 7.4V12l3.2 2' },
 ];
 
 interface BottomNavProps {

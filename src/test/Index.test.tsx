@@ -257,40 +257,107 @@ describe('the plan', () => {
     expect(days()[0]).toMatch(/Bench \d+(\.\d)?%, /);
     expect(screen.getByText(/A % is of your training max/)).toBeInTheDocument();
     expect(screen.queryByText(/in kg/)).toBeNull();
+    tap('Set training maxes to see kg');
+    expect(dialog()).toBe('Training maxes');
   });
 
-  it('goes through the weeks and months up to test day, and back to today', () => {
+  const isOff = (name: string) => buttons(name)[0].getAttribute('aria-disabled') === 'true';
+
+  it('goes through the weeks up to test day, and back to today', () => {
     render(<Index />);
     tap('Plan');
     let weeks = 1;
-    while (!buttons('Next week')[0].hasAttribute('disabled')) {
+    while (!isOff('Next week')) {
       tap('Next week');
       weeks += 1;
     }
     expect(weeks).toBeGreaterThan(4);
     expect(days().at(-1)).toMatch(/Test day\. Squat 180, attempts\. Bench 120, attempts\. Deadlift 220, attempts$/);
     expect(screen.getByText(/The tests in week 5 will change these weights/)).toBeInTheDocument();
-    tap('Month');
-    // The month is that of the Monday, and test day can be in the next one.
-    if (!buttons('Next month')[0].hasAttribute('disabled')) tap('Next month');
-    expect(screen.getByText('Test')).toBeInTheDocument();
-    tap('Week');
     tap('Today');
     expect(buttonsLike(/, today, planned/)).toHaveLength(1);
     expect(buttons('Today')).toHaveLength(0);
+    // That button is gone; the focus is on the dates it brought back.
+    expect(document.activeElement?.tagName).toBe('H2');
+  });
+
+  it('has everything up to test day on one screen in Month, whatever the date', () => {
+    render(<Index />);
+    tap('Plan');
+    tap('Month');
+    // From week 2, day 5: that day, four weeks of five, less the rest day in week 6.
+    expect(days().filter((d) => /, planned: /.test(d))).toHaveLength(20);
+    expect(days().at(-1)).toMatch(/Test day\..* Week 6$/);
+    expect(isOff('Later weeks')).toBe(true);
+  });
+
+  it('goes to the next week with a swipe, and not with a scroll', () => {
+    render(<Index />);
+    tap('Plan');
+    const swipe = (dx: number, dy: number) => {
+      const day = buttonsLike(/planned: /)[0] ?? screen.getByText('Squat');
+      fireEvent.touchStart(day, { touches: [{ clientX: 200, clientY: 300 }] });
+      fireEvent.touchEnd(day, { changedTouches: [{ clientX: 200 + dx, clientY: 300 + dy }] });
+    };
+    swipe(-80, 120);
+    expect(buttons('Today')).toHaveLength(0);
+    swipe(-80, 10);
+    expect(buttons('Today')).toHaveLength(1);
+    swipe(80, 10);
+    expect(buttons('Today')).toHaveLength(0);
+  });
+
+  it('shows a workout of your own next to the one that is still planned', () => {
+    useTrainingStore.setState({ sessions: [{ ...did(1, 0), id: 'own', programDayId: undefined, workoutName: 'Arms' }] });
+    render(<Index />);
+    tap('Plan');
+    tap('Month');
+    // One square for two workouts leads to the week, where each has its own place.
+    fireEvent.click(buttonsLike(/, today, done: Arms\..*planned: Heavy bench single/)[0]);
+    fireEvent.click(buttonsLike(/, today, done: Arms/)[0]);
+    expect(dialog()).toBe('Arms');
+    tap('Close');
+    expect(buttonsLike(/, today, planned: Heavy bench single/)).toHaveLength(1);
+  });
+
+  it('keeps the view when you come back, and gives the focus back after a sheet', async () => {
+    render(<Index />);
+    tap('Plan');
+    tap('Month');
+    tap('Train');
+    tap('Plan');
+    const today = buttonsLike(/, today, planned/)[0];
+    expect(buttons('Later weeks')).toHaveLength(1);
+    today.focus();
+    fireEvent.click(today);
+    tap('Close');
+    await waitFor(() => expect(document.activeElement).toBe(today));
+    fireEvent.click(today);
+    tap('Go to Train');
+    expect(buttons('Start session')).toHaveLength(1);
+  });
+
+  it('says what you skip, and where test day goes', () => {
+    render(<Index />);
+    list();
+    fireEvent.click(row('Paused bench + bench volume', 1));
+    tap('Do this workout next');
+    expect(document.querySelector('[role=dialog]')).toHaveTextContent(
+      /You go to week 3, day 3, and skip 3 workouts\. Test day moves to \w+day \d+ \w+\. Your past sessions/,
+    );
   });
 
   it('shows what you lifted on a day that is done, and opens that session', () => {
     useTrainingStore.setState({ sessions: [did(3, 0), { ...did(1, 0), id: 'own', programDayId: undefined, workoutName: 'Arms', startTime: Date.now() - 40 * 24 * HOUR }] });
     render(<Index />);
     tap('Plan');
-    fireEvent.click(buttonsLike(/, today, done: Max-rep squat \+ paused deadlift\. Bench 82\.5, 1 × 5$/)[0]);
+    fireEvent.click(buttonsLike(/, today, done: Max-rep squat \+ paused deadlift\. Close-grip bench 82\.5, 1 × 5$/)[0]);
     expect(dialog()).toBe('Max-rep squat + paused deadlift');
     expect(buttons('Do this workout again')).toHaveLength(1);
     tap('Close');
     // A workout of your own, from before the program.
     tap('Month');
-    while (buttonsLike(/done: Arms/).length === 0) tap('Previous month');
+    while (buttonsLike(/done: Arms/).length === 0) tap('Earlier weeks');
     fireEvent.click(buttonsLike(/done: Arms/)[0]);
     expect(dialog()).toBe('Arms');
   });

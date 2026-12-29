@@ -1,4 +1,4 @@
-import { ButtonHTMLAttributes, ReactNode } from 'react';
+import { ButtonHTMLAttributes, ReactNode, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useTrainingStore } from '@/store/useTrainingStore';
@@ -162,6 +162,8 @@ interface BottomSheetProps {
 
 /** Sheet from the bottom of the screen. Mount it to open it. */
 export function BottomSheet({ title, onClose, closeLabel = 'Close', aside, sticky, withBuddy, children }: BottomSheetProps) {
+  // The button that opened the sheet gets the focus back when it closes.
+  const [opener] = useState(() => document.activeElement);
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
@@ -179,10 +181,14 @@ export function BottomSheet({ title, onClose, closeLabel = 'Close', aside, stick
               e.preventDefault();
               (e.currentTarget as HTMLElement).focus();
             }}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              if (opener instanceof HTMLButtonElement) opener.focus({ preventScroll: true });
+            }}
             className="relative max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-sheet bg-white px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-3.5 font-grotesk text-ink antialiased outline-none"
           >
             <div className="flex items-center pl-1.5">
-              <Dialog.Title className="min-w-0 flex-1 text-t24">{title}</Dialog.Title>
+              <Dialog.Title className="min-w-0 flex-1 text-t24 [text-wrap:balance]">{title}</Dialog.Title>
               {aside}
               <Dialog.Close
                 aria-label={closeLabel}

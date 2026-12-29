@@ -9,7 +9,7 @@ import { weekStart } from '@/lib/volume';
 import { setText } from '@/lib/workoutPlan';
 import { BottomSheet, Choices, Page, Pill, Section, SmallButton } from './kit';
 import { BackupSection } from './BackupSection';
-import { MonthGrid, Pager } from './Calendar';
+import { DateNumber, DayGrid, Pager } from './Calendar';
 import { SessionSheet } from './SessionSheet';
 
 /** Weeks in the list before "Show older sessions". */
@@ -196,30 +196,30 @@ function Calendar({ sessions, latest, onOpen }: CalendarProps) {
     <Section
       className="mt-4"
       title={format(month, { month: 'long', year: 'numeric' })}
-      aside={<Pager unit="month" onPrevious={() => move(-1)} onNext={isLast ? undefined : () => move(1)} />}
+      aside={<Pager labels={['Previous month', 'Next month']} onPrevious={() => move(-1)} onNext={isLast ? undefined : () => move(1)} />}
     >
-      <MonthGrid month={month}>
+      <DayGrid from={month.getTime()} to={new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime()}>
         {(date) => {
           const done = byDay.get(date);
           const isToday = date === dayStart(today);
           const best = done?.some((h) => h.prs.length > 0);
-          const ring = isToday ? 'ring-[1.5px] ring-inset ring-ink' : '';
           return done ? (
             <button
               type="button"
-              aria-label={`${format(date, { day: 'numeric', month: 'long' })}, open session${best ? ', new best' : ''}`}
+              aria-label={`${format(date, { day: 'numeric', month: 'long' })}${isToday ? ', today' : ''}, open session${best ? ', new best' : ''}`}
               onClick={() => onOpen((done.find((h) => h.prs.length > 0) ?? done[0]).session.id)}
-              className={`h-11 touch-manipulation rounded-row font-strong active:opacity-80 ${best ? 'bg-clay text-white' : 'bg-clay-pale'} ${ring}`}
+              className={`grid h-11 touch-manipulation place-items-center rounded-row font-strong active:opacity-80 ${best ? 'bg-clay text-white' : 'bg-clay-pale'}`}
             >
-              {new Date(date).getDate()}
+              <DateNumber date={date} isToday={isToday} onClay={best} />
             </button>
           ) : (
-            <span className={`grid h-11 place-items-center rounded-row ${isToday ? `font-strong ${ring}` : 'text-soft'}`}>
-              {new Date(date).getDate()}
+            <span className={`grid h-11 place-items-center ${isToday ? 'font-strong' : ''}`}>
+              <DateNumber date={date} isToday={isToday} quiet />
+              {isToday && <span className="sr-only">, today</span>}
             </span>
           );
         }}
-      </MonthGrid>
+      </DayGrid>
       <div className="mt-3 flex gap-[18px] text-t14 text-soft">
         <span className="flex items-center gap-[7px]"><span className="size-3.5 rounded bg-clay-pale" />Trained</span>
         <span className="flex items-center gap-[7px]"><span className="size-3.5 rounded bg-clay" />New best</span>

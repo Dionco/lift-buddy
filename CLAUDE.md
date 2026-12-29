@@ -50,7 +50,7 @@ iOS deployment target: **17.0**. Signing uses a free Apple Developer "Personal T
 
 - Light mode only — no dark mode support.
 - Colours, type sizes and corners come from the tokens in `tailwind.config.ts`. Solid clay means now or a new best, pale clay means recorded, black means selected. Clay is never used for destructive actions.
-- Plan opens on a week: a column per main lift, variations included (`src/lib/calendar.ts`). Pale clay is done, grey is planned, solid clay is today. The month uses the letters S, B and D in the same order.
+- Plan opens on a week: a column per main lift, variations included and named ("Paused 3 × 1", `src/lib/calendar.ts`). Pale clay with a check mark is done, grey is planned, a solid clay circle is today (in History too), a black outline is a test. Month uses the letters S, B and D in the same order, and runs from last week to test day instead of a calendar month.
 - The dates in the plan are worked out in `src/lib/plan.ts` and never stored. Nothing is shown as late or missed (ADR-0016).
 - The Guide (`Guide.tsx`) follows `docs/powerlifting-knowledge.md`. Change both together.
 - The logo is `docs/logo/buddy.svg`, with a simpler drawing for the browser tab in `public/icon.svg`. After changing either, run `node docs/logo/build.mjs` to remake all icons and the iOS splash.

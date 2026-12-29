@@ -13,22 +13,25 @@ import { PlannedDaySheet } from './PlannedDaySheet';
 
 const format = (date: number, options: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString('en-GB', options);
 
-type View = 'week' | 'month' | 'list' | 'lifts';
+export type PlanView = 'week' | 'month' | 'list' | 'lifts';
 
 interface PlanTabProps {
+  view: PlanView;
+  onView: (view: PlanView) => void;
   onChangeMaxes: () => void;
   /** After a restart: Training Maxes are cleared, so the lifter sets new ones. */
   onRestart: () => void;
-  /** Another Day is next now. */
-  onMoved: () => void;
+  /** To the workout that is next. */
+  onTrain: () => void;
 }
 
-export function PlanTab({ onChangeMaxes, onRestart, onMoved }: PlanTabProps) {
+export function PlanTab({ view, onView, onChangeMaxes, onRestart, onTrain }: PlanTabProps) {
   const program = useTrainingStore((s) => s.program);
   const maxes = useTrainingStore((s) => s.trainingMaxes);
   const restartProgram = useTrainingStore((s) => s.restartProgram);
   const { weeks, today } = usePlan();
-  const [view, setView] = useState<View>('week');
+  // The date the calendar shows; it stays while you look at another view.
+  const [at, setAt] = useState<number | null>(null);
   const [openDay, setOpenDay] = useState<PlannedDay | null>(null);
   const [restarting, setRestarting] = useState(false);
 
@@ -48,15 +51,17 @@ export function PlanTab({ onChangeMaxes, onRestart, onMoved }: PlanTabProps) {
 
   return (
     <Page>
-      <h1 className="text-t36">Plan</h1>
-      <p className="mt-1.5 text-t15 text-soft">
-        Week {weeks[now].week.weekNumber} of {weeks.length}.{' '}
-        <span className="whitespace-nowrap font-strong text-ink">
-          {dayTitle(lastDay.day)} {format(lastDay.date!, { weekday: 'short', day: 'numeric', month: 'long' })}
-        </span>
-      </p>
-      <div className="mt-4">
-        <Choices<View>
+      <div className="flex items-end justify-between gap-4">
+        <h1 className="text-t36">Plan</h1>
+        <p className="min-w-0 text-right text-t15 text-soft">
+          {dayTitle(lastDay.day)}
+          <span className="block font-strong text-ink">
+            {format(lastDay.date!, { weekday: 'short', day: 'numeric', month: 'long' })}
+          </span>
+        </p>
+      </div>
+      <div className="mt-3">
+        <Choices<PlanView>
           label="Show the plan as"
           options={[
             { value: 'week', label: 'Week' },
@@ -65,11 +70,25 @@ export function PlanTab({ onChangeMaxes, onRestart, onMoved }: PlanTabProps) {
             { value: 'lifts', label: 'Lifts' },
           ]}
           value={view}
-          onChange={setView}
+          onChange={onView}
         />
       </div>
 
-      {(view === 'week' || view === 'month') && <PlanCalendar view={view} weeks={weeks} today={today} onOpenDay={setOpenDay} />}
+      {(view === 'week' || view === 'month') && (
+        <PlanCalendar
+          view={view}
+          weeks={weeks}
+          today={today}
+          at={at}
+          onAt={setAt}
+          onShowWeek={(date) => {
+            setAt(date);
+            onView('week');
+          }}
+          onOpenDay={setOpenDay}
+          onSetMaxes={onChangeMaxes}
+        />
+      )}
       {(view === 'list' || view === 'lifts') && <WeekBar program={program} buddyAway={!!openDay?.session} />}
       {view === 'list' && (
         <>
@@ -103,11 +122,11 @@ export function PlanTab({ onChangeMaxes, onRestart, onMoved }: PlanTabProps) {
             ))}
           </dl>
         )}
-        <p className="mr-2 mt-2.5 text-t15 text-soft">All planned weights come from these.</p>
+        <p className="mr-2 mt-2.5 text-t15 text-soft [text-wrap:pretty]">All planned weights come from these.</p>
       </section>
       <SmallButton className="mt-5" onClick={() => setRestarting(true)}>Restart program</SmallButton>
 
-      {openDay && <PlannedDaySheet planned={openDay} onMoved={onMoved} onClose={() => setOpenDay(null)} />}
+      {openDay && <PlannedDaySheet planned={openDay} onTrain={onTrain} onClose={() => setOpenDay(null)} />}
       {restarting && (
         <BottomSheet title="Restart the program?" onClose={() => setRestarting(false)}>
           <p className="mx-1.5 mb-[22px] mt-1 text-t17 !leading-normal text-ink-2">
@@ -188,8 +207,8 @@ function DayRow({ planned, today, onOpen }: { planned: PlannedDay; today: number
   const extras = dayExtras(day);
   return (
     <li className="border-t border-line">
-      <button type="button" onClick={onOpen} className="flex min-h-[68px] w-full items-start gap-3 py-2.5 text-left">
-        <span className="w-[42px] shrink-0">
+      <button type="button" onClick={onOpen} className="flex min-h-[68px] w-full items-baseline gap-3 py-2.5 text-left">
+        <span className="w-[2.625rem] shrink-0">
           {date !== null && (
             <>
               <span className={`block text-t20 !leading-[1.35] ${past ? 'text-soft' : ''}`}>{new Date(date).getDate()}</span>

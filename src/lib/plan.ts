@@ -41,7 +41,7 @@ interface PlanInput {
 const isRest = (day: ProgramDay) => day.exercises.length === 0;
 
 /** A max-rep set that gives a new Training Max, by the same rule as `testedMax`. */
-const isMaxTest = (p: SetPrescription) => p.reps === 'MR' && (p.loadPercentage ?? 0) >= 90;
+export const isMaxTest = (p: SetPrescription) => p.reps === 'MR' && (p.loadPercentage ?? 0) >= 90;
 
 export function planWeeks({ program, sessions, programStartedAt, now }: PlanInput): PlannedWeek[] {
   const today = dayStart(now);

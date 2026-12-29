@@ -7,7 +7,9 @@ The Plan tab (week, month and list) and "Coming up" on Train show a date for eve
 - A Day without exercises can lie in the past. A rest day is over by itself.
 - A Day is ticked off when it has a Session from this Round, not because the cursor is past it. `programStartedAt` marks where the Round began, because every Round has the same Day ids.
 
-In the week and the month, a date without a workout is a rest day, also when it is in the past. A skipped workout has no date, so it is not on the calendar; the list says "Not done". Days that are done show what was lifted, not what was planned.
+In the week and the month, a date without a workout says "Rest" when it is still to come. In the past it stays empty: the app can't know whether it was a day off or a skipped workout, so it doesn't claim either. A skipped workout has no date, so it is not on the calendar; the list says "Not done". Days that are done show what was lifted, not what was planned.
+
+"Month" is not a calendar month. It runs from last week to the last Day of the program, because at the end of a calendar month there would be almost nothing to look forward to. The program is six weeks, so it fits on one screen.
 
 ## Why
 

@@ -10,7 +10,7 @@ import { BottomNav, type Tab } from '@/components/BottomNav';
 import { TrainTab } from '@/components/TrainTab';
 import { ProgressTab } from '@/components/ProgressTab';
 import { HistoryTab } from '@/components/HistoryTab';
-import { PlanTab } from '@/components/PlanTab';
+import { PlanTab, type PlanView } from '@/components/PlanTab';
 import { Guide } from '@/components/Guide';
 import { ReadinessCheck } from '@/components/ReadinessCheck';
 import { TrainingMaxesSetup } from '@/components/TrainingMaxesSetup';
@@ -36,6 +36,7 @@ const Index = () => {
   const { startSession, setReadiness, cancelSession, advanceProgramCursor } = useTrainingStore.getState();
 
   const [activeTab, setActiveTab] = useState<Tab>('train');
+  const [planView, setPlanView] = useState<PlanView>('week');
   const [screen, setScreen] = useState<Screen>('tabs');
   // A running session covers every screen, unless it is minimised to a bar above
   // the menu. It is saved, so it also comes back after iOS drops the app from memory.
@@ -116,12 +117,14 @@ const Index = () => {
           )}
           {activeTab === 'plan' && (
             <PlanTab
+              view={planView}
+              onView={setPlanView}
               onChangeMaxes={editMaxes}
               onRestart={() => {
                 setActiveTab('train');
                 setMaxesSheet({});
               }}
-              onMoved={() => setActiveTab('train')}
+              onTrain={() => setActiveTab('train')}
             />
           )}
           {activeTab === 'progress' && <ProgressTab />}
