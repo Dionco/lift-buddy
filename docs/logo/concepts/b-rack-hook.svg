@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Lift Buddy, concept B: rack hook</title>
+  <rect width="256" height="256" fill="#FFF"/>
+  <path fill="#191917" d="M47 50a15 15 0 0 1 30 0v68a62 62 0 0 0 62 62h23a18 18 0 0 0 18-18a15 15 0 0 1 30 0a48 48 0 0 1-48 48h-23a92 92 0 0 1-92-92z"/>
+  <path fill="#A3423A" fill-rule="evenodd" d="M139 68a50 50 0 1 1 0 100a50 50 0 1 1 0-100zm0 35a15 15 0 1 0 0 30a15 15 0 1 0 0-30z"/>
+</svg>

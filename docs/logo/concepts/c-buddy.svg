@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Lift Buddy, concept C: the buddy behind the bar</title>
+  <rect width="256" height="256" fill="#F2DEDA"/>
+  <path fill="#191917" fill-rule="evenodd" d="M72 107a56 56 0 0 1 112 0v17a6 6 0 0 1-6 6H78a6 6 0 0 1-6-6zM102 96v13a8.500 8.500 0 0 0 17 0V96a8.500 8.500 0 0 0-17 0zM137 96v13a8.500 8.500 0 0 0 17 0V96a8.500 8.500 0 0 0-17 0z"/>
+  <path fill="#A3423A" d="M39 88h12a13 13 0 0 1 13 13v37h128v-37a13 13 0 0 1 13-13h12a13 13 0 0 1 13 13v37h4a8 8 0 0 1 8 8v6a8 8 0 0 1-8 8h-4v37a13 13 0 0 1-13 13h-12a13 13 0 0 1-13-13v-37H64v37a13 13 0 0 1-13 13H39a13 13 0 0 1-13-13v-37h-4a8 8 0 0 1-8-8v-6a8 8 0 0 1 8-8h4v-37a13 13 0 0 1 13-13z"/>
+</svg>
