@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lift Buddy buddies</title>
+<meta name="claude:search" content="An interactive exploration of a character for a powerlifting tracker. Pick one of six flat black, clay red and white buddies, step through eight moments of a training session in the app's own screens, and read when it appears, what it says and how it can be built. Also known as a mascot, companion or character design study.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header id="top">
+  <div class="in">
+    <div class="left">
+      <h1>A buddy in Lift Buddy</h1>
+      <p class="lead">Six ideas, shown in the app’s own screens. Pick one and walk through a training day.</p>
+      <div id="picker" role="group" aria-label="Pick a buddy"></div>
+      <div class="picked"><h4 id="pickName"></h4><p id="pickIdea"></p></div>
+      <div id="moments" role="group" aria-label="Pick a moment"></div>
+      <div class="told" aria-live="polite"><p id="caption"></p><p id="note"></p></div>
+    </div>
+    <div class="stage">
+      <div id="glass"><div id="screen"></div></div>
+      <div class="walk"><button type="button" id="prev" aria-label="Previous moment">←</button><button type="button" id="play" aria-pressed="false">Play all</button><button type="button" id="next" aria-label="Next moment">→</button></div>
+    </div>
+  </div>
+</header>
+<main>
+<section class="band advice" id="advice">
+  <div class="in">
+    <div>
+      <h2>My advice: Kilroy</h2>
+      <p>Kilroy is the logo itself. On the black button at the bottom of the app it needs no barbell, because the button grows a head.</p>
+      <p>It sinks when your rest starts and comes up as the time runs out, so one glance tells you how far you are. On a new best it stands at your own loaded bar, and that picture is the logo.</p>
+      <p>It adds no block to any screen, says nothing, and needs no new software in the app. What it can’t do is show technique. For that, Spot’s three-step cards would be a good second step, in the Guide only.</p>
+      <p>The name comes from “Kilroy was here”, the old doodle of a bald head looking over a wall. The app never has to show it.</p>
+    </div>
+    <div class="scrub">
+      <div id="scrubHead"></div>
+      <div class="bar"><b id="scrubTime"></b><span id="scrubNext">Set 3, Squat</span></div>
+      <label for="scrub">Slide through a rest of three minutes</label>
+      <input type="range" id="scrub" min="0" max="180" step="1" value="70">
+    </div>
+  </div>
+</section>
+
+<section class="band" id="small">
+  <div class="in">
+    <div class="head"><h2>One second, between two sets</h2>
+    <p>This is how big a buddy is on your phone. Cover the names and see which one tells you where you are.</p></div>
+    <div id="strip"></div>
+    <p class="after">I had two AI reviewers judge the drawings, one as a powerlifting coach and one as a brand designer. I didn’t tell them my pick, and both put Kilroy first. The coach also chose Spot for the Guide.</p>
+  </div>
+</section>
+
+<section aria-labelledby="sixh">
+  <div class="band" style="padding-bottom:clamp(20px,3vw,40px)"><div class="in"><div class="head">
+    <h2 id="sixh">Six ideas</h2>
+    <p>All six use the logo’s two eyes and the app’s colours, but each has its own idea of what a buddy is. Tap a moment to see it move.</p>
+  </div></div></div>
+  <div id="ideas"></div>
+</section>
+
+<section class="band box" id="when">
+  <div class="in">
+    <div class="head"><h2>One fixed place, eight moments</h2>
+    <p>The buddy always stands on the right end of the black button. Only on a new best does it move, to your loaded bar.</p></div>
+    <table class="stack"><thead><tr><th class="face"></th><th>Moment</th><th>What it does</th><th>Why it helps</th></tr></thead><tbody>
+      <tr><td class="face" data-draw="peek" data-state="idle" data-home></td><td>Before the session</td><td>Is there, and blinks now and then</td><td>The same after one day away or thirty</td></tr>
+      <tr><td class="face" data-draw="peek" data-state="rest" data-home></td><td>Resting</td><td>Sinks, then slowly comes up</td><td>Shows how far your rest is without reading</td></tr>
+      <tr><td class="face" data-draw="peek" data-state="go" data-home></td><td>Rest is over</td><td>Stands up once, then holds still</td><td>Six minutes late looks the same as six seconds late</td></tr>
+      <tr><td class="face" data-draw="peek" data-state="hard" data-home></td><td>Missed lift</td><td>Leans closer for that one rest</td><td>Only after you log a miss yourself</td></tr>
+      <tr><td class="face" data-draw="peek" data-state="rest" data-home></td><td>Workout minimised</td><td>Same as in the workout</td><td>That bar doesn’t show your rest today</td></tr>
+      <tr><td class="face" data-draw="peek" data-state="best" data-home></td><td>New best</td><td>Rises at your loaded bar</td><td>The one big moment</td></tr>
+      <tr><td class="face" data-draw="peek" data-state="off" data-home></td><td>Trained today</td><td>Sleeps until midnight</td><td>Says “done for today” without words</td></tr>
+      <tr><td class="face" data-draw="peek" data-state="off" data-home></td><td>Planned rest day</td><td>Sleeps, drawn bigger</td><td>That screen is empty anyway</td></tr>
+    </tbody></table>
+    <div class="cols">
+      <div><h4>Where it stays away</h4><ul>
+        <li>During a set. Your phone is on the floor.</li>
+        <li>At the check-in. A face next to “Energy: Flat” is advice.</li>
+        <li>When a lift is going down, or a session had no new best.</li>
+        <li>When you stop or discard a workout.</li>
+        <li>When you come back after weeks. Any greeting proves you were counted.</li></ul></div>
+      <div><h4>How much of it you see</h4><p>One setting under Backup in History:</p><ul>
+        <li><b>Off.</b> Nothing, and every fact is still on the screen.</li>
+        <li><b>At moments.</b> Trained today, rest day and new best.</li>
+        <li><b>Present.</b> All eight. My advice for the start, because a buddy that sits there and gets up disturbs less than one that pops up.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="voice">
+  <div class="in">
+    <div class="head"><h2>It says nothing</h2>
+    <p>One program has about 200 rests. No set of lines survives that, and the app already says what you need. I compared three voices.</p></div>
+    <table class="stack"><thead><tr><th>Moment</th><th>Silent (my advice)</th><th>The app’s own words</th><th>A character’s words</th></tr></thead><tbody>
+      <tr><td>Rest is over</td><td>Stands up</td><td>“Rest is over”</td><td>“Ready when you are.”</td></tr>
+      <tr><td>Missed lift</td><td>Leans closer</td><td>“Take the full rest.”</td><td>“Heavy one. Sit down first.”</td></tr>
+      <tr><td>New best</td><td>Rises at your bar</td><td>“Squat, new best”</td><td>“That is your best squat so far.”</td></tr>
+      <tr><td>Trained today</td><td>Sleeps</td><td>“Done for today. This is your next session.”</td><td>“I’m done too.”</td></tr>
+      <tr><td>Rest day</td><td>Sleeps</td><td>“Nothing is planned today.”</td><td>“Nothing today. I like these.”</td></tr>
+    </tbody></table>
+    <p style="margin-top:22px">Lines that may never exist: “You got this.” “Where were you?” “Don’t lose your streak.” “One more set?” “You look tired. Skip today?”</p>
+  </div>
+</section>
+
+<section class="band box" id="research">
+  <div class="in">
+    <div class="head"><h2>What keeps a buddy welcome</h2>
+    <p>A companion lasts when it reflects what you did, asks for nothing and stays where you put it. I found no good evidence that a character makes adults train more, so build it because you like it.</p></div>
+    <ul class="rules">
+      <li><h4>It never comes to you</h4><p>A coding tool’s pet that kept coming back got <a href="https://github.com/openai/codex/issues/34349">89 votes to switch it off</a>. Another one sat quietly beside the input, and <a href="https://github.com/anthropics/claude-code/issues/45596">1,216 people asked for it back</a>.</p></li>
+      <li><h4>It is quiet while you work</h4><p>In a plank study, people with a cheering partner held on <a href="https://pubmed.ncbi.nlm.nih.gov/23732514/">31 seconds less</a> than people with a silent one.</p></li>
+      <li><h4>It needs nothing and never suffers</h4><p>No hunger and no sad face. Showing people a broken streak <a href="https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions">makes them do less afterwards</a>.</p></li>
+      <li><h4>No points, shop or quests</h4><p>Across 128 studies, promised rewards <a href="https://pubmed.ncbi.nlm.nih.gov/10589297/">lowered people’s own motivation</a>. Other researchers <a href="https://pubmed.ncbi.nlm.nih.gov/10589298">dispute the method</a>.</p></li>
+      <li><h4>One big moment</h4><p>In a simulation with the app’s own code, 4 to 5 of 29 sessions gave a new best. A third of those were under 2 kg, which the app itself calls noise.</p></li>
+      <li><h4>Don’t expect more training</h4><p>The largest pet study I found, six months with children, saw <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11109260">no clear gain in active minutes</a>.</p></li>
+    </ul>
+    <p style="margin-top:26px;color:var(--soft);font-size:15px">The two GitHub pages were opened and read. The studies were read as abstracts or search summaries, because this session can’t open those sites.</p>
+  </div>
+</section>
+
+<section class="band" id="build">
+  <div class="in">
+    <div class="head"><h2>The app already has what it needs</h2>
+    <p>Draw the buddy in the app’s own code and move it with plain CSS. This is what each option makes the app download extra, measured in a copy of your app.</p></div>
+    <div class="bars" id="bars"></div>
+    <div class="cols">
+      <div><h4>What gets built</h4><p>About 350 lines: one drawing component, one small function that picks the pose from data the app already saves, tests, and the off switch. Nothing about the buddy is stored except that switch.</p></div>
+      <div><h4>Watch the battery</h4><p>In a Safari-like test browser, moving parts inside a drawing cost over 20 times more than in Chrome. So it moves briefly and then holds still. This needs one check on a real iPhone.</p></div>
+      <div><h4>Dynamic Island, later</h4><p>Apple allows short changes there, not a blinking buddy: still poses that fade into each other. It may work with your free developer account, but Apple doesn’t say so, so that is the first thing to try. A home screen widget isn’t worth it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ask" id="choose">
+  <div class="in">
+    <h2>Four choices for you</h2>
+    <ol>
+      <li><h4>Which buddy?</h4><p>I would build Kilroy. A mix is possible too, such as Kilroy in the app and Spot in the Guide.</p></li>
+      <li><h4>May it stand on Session done?</h4><p>You made that screen calmer on purpose. It would be there on a new best only, on the loaded bar that is already big.</p></li>
+      <li><h4>Every new best, or from 2 kg?</h4><p>I would start at 2 kg, about three times per program. Smaller ones keep the words “new best”.</p></li>
+      <li><h4>On from the start?</h4><p>I would turn it on, use it for six weeks, then switch it off for one week and see if you miss it.</p></li>
+    </ol>
+  </div>
+</section>
+</main>
+<footer><div class="in">The training data in the screens is made up. Sizes were measured on 29 December 2026.</div></footer>
+
+<script src="buddies/peek.js"></script>
+<script src="buddies/lifter.js"></script>
+<script src="buddies/gear.js"></script>
+<script src="buddies/grow.js"></script>
+<script src="buddies/crew.js"></script>
+<script src="buddies/echo.js"></script>
+<script src="buddies/_stage.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
