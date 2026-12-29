@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { countsForEstimate, e1rm, topSet } from '@/lib/e1rm';
 import { HistSession, isClearBest } from '@/lib/historyModel';
 import { formatKg, platesPerSide, usesBarbell } from '@/lib/workoutPlan';
@@ -7,7 +8,7 @@ import { LoadedBar } from './LoadedBar';
 import { ShareBest } from './ShareBest';
 
 /** A finished session, set by set. */
-export function SessionSheet({ item, onClose }: { item: HistSession; onClose: () => void }) {
+export function SessionSheet({ item, onClose, footer }: { item: HistSession; onClose: () => void; footer?: ReactNode }) {
   const { session, stats, title, prs, mainLifts } = item;
   const showBuddy = useTrainingStore((s) => s.showBuddy);
   // As on Session done: one bar gets the buddy.
@@ -75,6 +76,7 @@ export function SessionSheet({ item, onClose }: { item: HistSession; onClose: ()
         })}
       </div>
       {session.note && <p className="mx-1.5 mt-4 text-t17 !leading-normal text-ink-2">{session.note}</p>}
+      {footer}
     </BottomSheet>
   );
 }

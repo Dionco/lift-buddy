@@ -97,8 +97,8 @@ export function Section({ title, aside, children, className = 'mt-7' }: SectionP
 }
 
 /** Where the lifter is in the program: a bar per week, a name per block. The buddy stands on this
- *  week, unless it is already on the bar of a running workout. */
-export function WeekBar({ program }: { program: Program }) {
+ *  week, unless it is already on the bar of a running workout, or `buddyAway` in a sheet. */
+export function WeekBar({ program, buddyAway }: { program: Program; buddyAway?: boolean }) {
   const showBuddy = useTrainingStore((s) => s.showBuddy && !s.activeSession);
   const weeks = program.blocks.flatMap((block, b) => block.weeks.map((week, w) => ({ block, week, b, w })));
   const now = weeks.findIndex(({ b, w }) => b === program.currentBlockIndex && w === program.currentWeekIndex);
@@ -112,7 +112,7 @@ export function WeekBar({ program }: { program: Program }) {
       <div className="flex gap-1.5">
         {weeks.map(({ week }, i) => (
           <span key={week.id} className={`relative h-2 flex-1 rounded ${i < now ? 'bg-ink' : i === now ? 'bg-clay' : 'bg-track'}`}>
-            {i === now && showBuddy && (
+            {i === now && showBuddy && !buddyAway && (
               <Buddy pose="best" className="absolute bottom-full left-1/2 size-[42px] -translate-x-1/2 translate-y-[4%]" />
             )}
           </span>

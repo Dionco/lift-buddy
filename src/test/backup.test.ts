@@ -3,7 +3,7 @@ import { parseBackup } from '@/lib/backup';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { EXERCISES } from '@/data/exerciseLibrary';
 
-const file = (state: object, version = 11) =>
+const file = (state: object, version = 12) =>
   JSON.stringify({ state: { ...useTrainingStore.getState(), ...state }, version });
 const session = {
   id: 'session-1',
@@ -31,7 +31,7 @@ describe('parseBackup', () => {
     ['not JSON', '{"state":'],
     ['other JSON', '{"hello":1}'],
     ['a damaged session', file({ sessions: [null] })],
-    ['a newer version', file({ sessions: [] }, 12)],
+    ['a newer version', file({ sessions: [] }, 13)],
   ])('rejects %s', (_, json) => {
     expect(() => parseBackup(json)).toThrow();
   });

@@ -8,7 +8,7 @@ A powerlifting training tracker. The app prescribes training (programs) and reco
 
 **Program**:
 A complete training plan a lifter is following — a sequence of **Blocks** with overall focus and structure. A lifter has at most one **Active Program** at a time.
-_Avoid_: routine, plan
+_Avoid_: routine, plan (the Plan tab shows the Program with **Planned Dates**; it is not a second concept)
 
 **Active Program**:
 The single Program currently driving the lifter's training. Its progression cursor (current Block / Week / Day) determines what the **Train** tab proposes next. Switching to a different Program ends the previous one's active state.
@@ -29,6 +29,14 @@ _Avoid_: training day (when it would be ambiguous with date)
 **Prescription**:
 What the program asks the lifter to do for one exercise: number of sets, reps, and an optional **RPE** target. May also carry a `loadPercentage` referencing the lifter's **Training Max** for the exercise's main-lift basis — when present, the app derives a prescribed weight on the fly (the weight itself is never stored). May also carry a `notes` field for protocol rules that don't fit the sets/reps/RPE shape (e.g. MR back-off, "leave 2-3 in tank", "ascending triple 1/3").
 _Avoid_: target, plan
+
+**Planned Date**:
+The calendar date the Plan tab shows for a **Day** that is still to come. Worked out from the last **Session**, the cursor and the program's own days off; never stored. When the lifter trains later than planned, all Planned Dates move along by the same number of days (see ADR-0016).
+_Avoid_: due date, deadline, schedule
+
+**Round**:
+One run through the whole **Program**, from week 1 to test day. Every Round has the same **Days**, so a Day counts as done only when it has a **Session** from the current Round.
+_Avoid_: cycle
 
 ### Doing the work
 

@@ -16,3 +16,8 @@ export function isSameCalendarDay(a: number, b: number): boolean {
     da.getDate() === db.getDate()
   );
 }
+
+/** Midnight, local time, at the start of the day of `time`. */
+export function dayStart(time: number | Date): number {
+  return new Date(time).setHours(0, 0, 0, 0);
+}

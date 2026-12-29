@@ -4,6 +4,7 @@ import { useTrainingStore } from '@/store/useTrainingStore';
 import { MAIN_LIFTS } from '@/types/training';
 import { topSet } from '@/lib/e1rm';
 import { buildHistoryModel, HistSession } from '@/lib/historyModel';
+import { dayStart } from '@/lib/sameCalendarDay';
 import { weekStart } from '@/lib/volume';
 import { setText } from '@/lib/workoutPlan';
 import { BottomSheet, Choices, Page, Pill, Section, SmallButton } from './kit';
@@ -17,7 +18,6 @@ const WEEKS_SHOWN = 12;
 const format = (time: number | Date, options: Intl.DateTimeFormatOptions) =>
   new Date(time).toLocaleDateString('en-GB', options);
 const wholeKg = (kg: number) => Math.round(kg).toLocaleString('en-GB');
-const dayStart = (time: number | Date) => new Date(time).setHours(0, 0, 0, 0);
 
 /** "21 to 27 December", "28 December to 3 January" */
 function weekText(monday: number): string {

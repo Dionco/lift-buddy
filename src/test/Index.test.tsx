@@ -86,16 +86,16 @@ describe('a running session', () => {
     expect(buttons('Finish')).toHaveLength(1);
   });
 
-  it('stays one tap away on every tab and after a look at the program, and nothing can replace it', () => {
+  it('stays one tap away on every tab and after a look at the guide, and nothing can replace it', () => {
     useTrainingStore.setState({ activeSession: running() });
     render(<Index />);
     tap('Minimise session');
     const resume = () => screen.getByText('Back to your workout');
-    for (const tab of ['Progress', 'History', 'Guide', 'Train']) {
+    for (const tab of ['Plan', 'Progress', 'History', 'Train']) {
       tap(tab);
       expect(resume()).toBeInTheDocument();
     }
-    tap('View program');
+    tap('Guide');
     tap('Back');
     expect(resume()).toBeInTheDocument();
     expect(buttons('Start session')).toHaveLength(0);
@@ -153,13 +153,96 @@ it('moves on from a day with nothing planned', () => {
   expect(buttons('Start session')).toHaveLength(1);
 });
 
-it('makes another day today from the program', () => {
-  render(<Index />);
-  tap('View program');
-  fireEvent.click(screen.getByText('Bench Volume (Close Grip)'));
-  tap('Make this today');
-  expect(store().program.currentDayIndex).toBe(1);
-  expect(screen.getByText('Week 2, day 2 of 5')).toBeInTheDocument();
+describe('the plan', () => {
+  const HOUR = 3_600_000;
+  /** Week 2, `d` days ago; the cursor is on day 5. */
+  const did = (dayIndex: number, daysAgo: number): Session => {
+    const { id, name } = canditoHybridProgram.blocks[0].weeks[1].days[dayIndex];
+    const startTime = Date.now() - daysAgo * 24 * HOUR - 1000;
+    const sets = [{ id: `s${id}`, weight: 82.5, reps: 5, rpe: 8, timestamp: startTime, completed: true }];
+    return {
+      id: `did-${id}`, startTime, endTime: startTime + 1000, programDayId: id, workoutName: `Week 2 · ${name}`,
+      exercises: [{ id: `l${id}`, exercise: EXERCISES.closeGripBench, sets }],
+    };
+  };
+  const row = (title: string, n = 0) => screen.getAllByText(title)[n].closest('button')!;
+
+  it('starts at this week, with the weights, and has the earlier weeks closed below it', () => {
+    render(<Index />);
+    tap('Plan');
+    const weeks = [...document.querySelectorAll('button[aria-expanded]')];
+    expect(weeks.map((b) => [b.textContent!.match(/^Week \d/)![0], b.getAttribute('aria-expanded')])).toEqual([
+      ['Week 2', 'true'], ['Week 3', 'true'], ['Week 4', 'false'], ['Week 5', 'false'], ['Week 6', 'false'], ['Week 1', 'false'],
+    ]);
+    expect(row('Heavy bench single + accessories')).toHaveTextContent(/Today.*Bench press 110 kg × 1.*3 accessories/);
+  });
+
+  it('ticks only the days you did, and shows what you did on them', () => {
+    useTrainingStore.setState({ sessions: [did(1, 3)] });
+    render(<Index />);
+    tap('Plan');
+    expect(screen.getAllByRole('img', { name: 'Done' })).toHaveLength(1);
+    expect(row('Max-rep squat + max-rep deadlift')).toHaveTextContent('Not done');
+    fireEvent.click(row('Close-grip bench'));
+    expect(dialog()).toBe('Close-grip bench');
+    expect(document.querySelector('[role=dialog]')).toHaveTextContent('82.5 kg × 5');
+    expect(buttons('Do this workout again')).toHaveLength(1);
+  });
+
+  it('says when the next workout is, once today is done', () => {
+    useTrainingStore.setState({ sessions: [did(3, 0)] });
+    render(<Index />);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const name = tomorrow.toLocaleDateString('en-GB', { weekday: 'long' });
+    expect(screen.getByText(`Week 2, day 5 of 5, planned for ${name}`)).toBeInTheDocument();
+    tap('Plan');
+    expect(screen.queryByText('Today')).toBeNull();
+  });
+
+  it('does another workout next only after a second question', () => {
+    render(<Index />);
+    tap('Plan');
+    fireEvent.click(row('Close-grip bench'));
+    tap('Do this workout next');
+    expect(dialog()).toBe('Do this workout next?');
+    tap('Stay at week 2, day 5');
+    expect(store().program.currentDayIndex).toBe(4);
+    fireEvent.click(row('Close-grip bench'));
+    tap('Do this workout next');
+    tap('Go to week 2, day 2');
+    expect(store().program.currentDayIndex).toBe(1);
+    expect(screen.getByText('Week 2, day 2 of 5')).toBeInTheDocument();
+  });
+
+  it('shows the heaviest set of each lift per week', () => {
+    render(<Index />);
+    tap('Plan');
+    tap('By lift');
+    const cells = [...document.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent));
+    expect(cells[1]).toEqual(['2Now', '145max reps', '110× 1', '175max reps']);
+    expect(cells[5]).toEqual(['6', '180× 1', '120× 1', '220× 1']);
+    expect(screen.getByText(/so the weights of week 6 will still change/)).toBeInTheDocument();
+  });
+
+  it('has the next workouts on Train, and opens them there', () => {
+    render(<Index />);
+    fireEvent.click(row('Heavy squat + deadlift + bench'));
+    expect(dialog()).toBe('Heavy squat + deadlift + bench');
+    tap('Close');
+    tap('Whole plan');
+    expect(screen.getByRole('heading', { name: 'Plan' })).toBeInTheDocument();
+  });
+
+  it('restarts from week 1 after a second question', () => {
+    render(<Index />);
+    tap('Plan');
+    tap('Restart program');
+    tap('Restart from week 1');
+    expect(store()).toMatchObject({ trainingMaxes: null, program: { currentWeekIndex: 0, currentDayIndex: 0 } });
+    expect(store().programStartedAt).toBeGreaterThan(Date.now() - HOUR);
+    expect(dialog()).toBe('Training maxes');
+  });
 });
 
 it('opens a past session from History, and filters on new bests', () => {
@@ -229,7 +312,7 @@ it('hides the buddy everywhere when it is switched off', () => {
   expect(buddies()).toBe(1);
   tap('History');
   tap('Off');
-  for (const tab of ['Progress', 'Guide', 'Train']) {
+  for (const tab of ['Progress', 'Plan', 'Train']) {
     tap(tab);
     expect(buddies(), tab).toBe(0);
   }
@@ -248,7 +331,7 @@ describe('restoring a backup', () => {
     tap('History');
     fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [{ text: async () => text }] } } /* jsdom's File has no text() */);
   };
-  const backup = () => JSON.stringify({ version: 11, state: { ...store(), sessions: [session('One'), session('Two')] } });
+  const backup = () => JSON.stringify({ version: 12, state: { ...store(), sessions: [session('One'), session('Two')] } });
 
   it('replaces everything, but only after you agree', async () => {
     choose(backup());

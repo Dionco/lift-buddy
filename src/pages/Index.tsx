@@ -10,8 +10,8 @@ import { BottomNav, type Tab } from '@/components/BottomNav';
 import { TrainTab } from '@/components/TrainTab';
 import { ProgressTab } from '@/components/ProgressTab';
 import { HistoryTab } from '@/components/HistoryTab';
-import { GuideTab } from '@/components/GuideTab';
-import { ProgramOverview } from '@/components/ProgramOverview';
+import { PlanTab } from '@/components/PlanTab';
+import { Guide } from '@/components/Guide';
 import { ReadinessCheck } from '@/components/ReadinessCheck';
 import { TrainingMaxesSetup } from '@/components/TrainingMaxesSetup';
 import { ActiveWorkout, type SessionStats } from '@/components/ActiveWorkout';
@@ -20,7 +20,7 @@ import { TrainBuddy } from '@/components/BuddyOnPill';
 import { SessionSummary } from '@/components/SessionSummary';
 import { Pill } from '@/components/kit';
 
-type Screen = 'tabs' | 'program' | 'summary';
+type Screen = 'tabs' | 'guide' | 'summary';
 
 interface PendingStart {
   name?: string;
@@ -101,28 +101,31 @@ const Index = () => {
 
   return (
     <>
-      {screen === 'program' ? (
-        <ProgramOverview
-          onBack={() => setScreen('tabs')}
-          onRestart={() => {
-            setScreen('tabs');
-            setMaxesSheet({});
-          }}
-          onChangeMaxes={editMaxes}
-        />
+      {screen === 'guide' ? (
+        <Guide onBack={() => setScreen('tabs')} />
       ) : (
         <>
           {activeTab === 'train' && (
             <TrainTab
               sessionRunning={activeSession !== null}
               onStartEmpty={() => start({})}
-              onViewProgram={() => setScreen('program')}
+              onViewPlan={() => setActiveTab('plan')}
+              onOpenGuide={() => setScreen('guide')}
               onSetMaxes={editMaxes}
+            />
+          )}
+          {activeTab === 'plan' && (
+            <PlanTab
+              onChangeMaxes={editMaxes}
+              onRestart={() => {
+                setActiveTab('train');
+                setMaxesSheet({});
+              }}
+              onMoved={() => setActiveTab('train')}
             />
           )}
           {activeTab === 'progress' && <ProgressTab />}
           {activeTab === 'history' && <HistoryTab />}
-          {activeTab === 'guide' && <GuideTab />}
 
           <BottomNav activeTab={activeTab} onTabChange={setActiveTab}>
             {activeSession ? (

@@ -3,6 +3,7 @@ import {
   ExerciseLog,
   MainLift,
   ProgramDay,
+  ProgramExercise,
   Session,
   SetLog,
   SetPrescription,
@@ -123,24 +124,43 @@ export function dayTitle(day: ProgramDay): string {
   return day.name.replace(/^Day\s*\d+\s*[—-]\s*/, '');
 }
 
-/** The Day's barbell work in one line: "Squat max reps and 5 × 3, deadlift max reps". */
-export function daySummary(day: ProgramDay): string {
-  const byName = new Map<string, string[]>();
-  for (const { exercise, prescription: p } of day.exercises) {
-    if (!usesBarbell(exercise)) continue;
-    const work = p.reps === 'MR' ? 'max reps' : p.label ? 'attempts' : `${p.sets} × ${p.reps.replace('-', '–')}`;
-    const works = byName.get(exercise.name) ?? [];
-    if (!works.includes(work)) works.push(work);
-    byName.set(exercise.name, works);
+/** "Close-Grip Bench" → "Close-grip bench", for in running text. */
+function plainName({ name }: Exercise): string {
+  // Names like "RDL" stay as they are.
+  return name.replace(/[ -][A-Z](?=[a-z])/g, (letter) => letter.toLowerCase());
+}
+
+/** A Day's barbell lifts, each with its heaviest planned set: "Squat", "3 × 5 at 82.5 kg".
+ *  Without Training Maxes the weight is a percentage. */
+export function dayLines(
+  day: ProgramDay,
+  trainingMaxes: TrainingMaxes | null,
+  loadingIncrement: number,
+): { name: string; work: string }[] {
+  const heaviest = new Map<string, ProgramExercise>();
+  for (const pe of day.exercises) {
+    if (!usesBarbell(pe.exercise)) continue;
+    const before = heaviest.get(pe.exercise.id)?.prescription.loadPercentage ?? -1;
+    if ((pe.prescription.loadPercentage ?? 0) > before) heaviest.set(pe.exercise.id, pe);
   }
-  if (byName.size === 0) return day.exercises.length > 0 ? 'Accessories only' : 'Rest';
-  return [...byName]
-    // "Squat, wide-grip bench", but keep names like "RDL" as they are.
-    .map(([name, works], i) => {
-      const words = name.replace(/\b[A-Z](?=[a-z])/g, (letter, at) => (i === 0 && at === 0 ? letter : letter.toLowerCase()));
-      return `${words} ${works.join(' and ')}`;
-    })
-    .join(', ');
+  return [...heaviest.values()].map(({ exercise, prescription: p }) => {
+    const kg = calculatePrescribedWeight(p, exercise, trainingMaxes, loadingIncrement);
+    const load = kg !== null ? `${formatKg(kg)} kg` : `${p.loadPercentage ?? 0}%`;
+    const reps = p.reps.replace('-', '–');
+    let work = `${p.sets} × ${reps} at ${load}`;
+    if (p.label) work = `up to ${load}`;
+    else if (p.reps === 'MR') work = `${load}, max reps`;
+    else if (p.sets === 1) work = `${load} × ${reps}`;
+    return { name: plainName(exercise), work };
+  });
+}
+
+/** What else a Day holds: "2 accessories", or "Rest" when there is nothing at all. */
+export function dayExtras(day: ProgramDay): string | null {
+  if (day.exercises.length === 0) return 'Rest';
+  const extra = day.exercises.filter(({ exercise }) => !usesBarbell(exercise)).length;
+  if (extra === 0) return null;
+  return `${extra} ${extra === 1 ? 'accessory' : 'accessories'}`;
 }
 
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];

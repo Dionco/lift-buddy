@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Session, Program, ExerciseLog, SetLog, ReadinessCheckIn, ProgramBlock, Exercise, MainLift, MuscleGroup, TrainingMaxes } from '@/types/training';
 import { loweredTrainingMax, trainingMaxKey } from '@/lib/loadCalc';
-import { computeNextCursor, NextCursorResult } from '@/lib/programCursor';
+import { computeNextCursor, getCurrentLocation, NextCursorResult } from '@/lib/programCursor';
 import { sessionEnd } from '@/lib/sessionStats';
 import { EXERCISES } from '@/data/exerciseLibrary';
 import { canditoHybridProgram } from '@/data/canditoHybridProgram';
@@ -25,6 +25,9 @@ function newLogId(): string {
 interface TrainingState {
   sessions: Session[];
   program: Program;
+  /** When this round of the program began, or null for the first one. Every round has the
+   *  same Day ids, so this tells which Sessions belong to the current one (ADR-0016). */
+  programStartedAt: number | null;
   activeSession: Session | null;
   /** Three-lift Training Maxes that back loadPercentage-based prescriptions.
    *  Null until the lifter has entered them — UI must prompt before any program
@@ -80,9 +83,9 @@ interface TrainingState {
   setTrainingMaxes: (maxes: TrainingMaxes) => void;
   setLoadingIncrement: (increment: number) => void;
   setShowBuddy: (show: boolean) => void;
-  /** Reset the program cursor to (0,0,0) and clear trainingMaxes so the next
-   *  start re-prompts. Used at the end of a 6-week block when restarting with
-   *  new projected/tested Training Maxes. */
+  /** Reset the program cursor to (0,0,0), clear trainingMaxes so the next
+   *  start re-prompts, and note the time in `programStartedAt`. Used at the end
+   *  of a 6-week block when restarting with new projected/tested Training Maxes. */
   restartProgram: () => void;
   /**
    * Advance the program cursor by one Day. Walks Day → Week → Block.
@@ -162,7 +165,7 @@ function migrateExercise(legacy: LegacyExercise): Exercise {
  *  - 1: post-Week-layer. ProgramBlock has `weeks: ProgramWeek[]`; Program has `currentWeekIndex`.
  *  - 2: Exercise.muscleGroup (single) replaced by primaryMuscles[] + secondaryMuscles[]?.
  *    Walks every Exercise reachable from sessions and program and rewrites the shape.
- *  - 3 to 10: described at each step below.
+ *  - 3 to 12: described at each step below.
  */
 export function migrate(persistedState: unknown, version: number): TrainingState {
   const state = persistedState as Partial<TrainingState> & { program?: unknown };
@@ -323,8 +326,8 @@ export function migrate(persistedState: unknown, version: number): TrainingState
     state.sessions?.forEach(repair);
     if (state.activeSession) repair(state.activeSession);
   }
-  if (version < 11) {
-    // v11: the program itself is persisted, so new fields and rewritten notes in
+  if (version < 12) {
+    // v11, v12: the program itself is persisted, so new fields and rewritten notes in
     // the template only reach existing lifters if we copy them in. The lifter
     // can't edit the program; only the cursor is theirs.
     const p = state.program as Program | undefined;
@@ -335,6 +338,13 @@ export function migrate(persistedState: unknown, version: number): TrainingState
         currentWeekIndex: p.currentWeekIndex,
         currentDayIndex: p.currentDayIndex,
       };
+      // v12: introduce `programStartedAt`. A round of the program ends with a Session
+      // on its last Day, so this one started after the latest of those, unless the
+      // lifter is still on that Day.
+      const lastDay = canditoHybridProgram.blocks.at(-1)!.weeks.at(-1)!.days.at(-1)!;
+      const ended = (state.sessions ?? []).filter((s) => s.programDayId === lastDay.id).map((s) => s.startTime);
+      const onLastDay = getCurrentLocation(state.program as Program)?.day.id === lastDay.id;
+      state.programStartedAt = ended.length > 0 && !onLastDay ? Math.max(...ended) + 1 : null;
     }
   }
   return state as TrainingState;
@@ -345,6 +355,7 @@ export const useTrainingStore = create<TrainingState>()(
     (set, get) => ({
       sessions: [],
       program: canditoHybridProgram,
+      programStartedAt: null,
       activeSession: null,
       trainingMaxes: null,
       loadingIncrement: 2.5,
@@ -558,6 +569,7 @@ export const useTrainingStore = create<TrainingState>()(
             currentDayIndex: 0,
           },
           trainingMaxes: null,
+          programStartedAt: Date.now(),
         });
       },
 
@@ -594,7 +606,7 @@ export const useTrainingStore = create<TrainingState>()(
     }),
     {
       name: 'training-store',
-      version: 11,
+      version: 12,
       migrate: (persistedState, version) => {
         try {
           // Migrations rewrite history in place, so keep the original.

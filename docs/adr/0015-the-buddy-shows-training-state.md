@@ -11,11 +11,11 @@ The head from the logo shows where the lifter is in their training. Its home is 
 | The Session has a new best of 2 kg or more | On the Session Summary it puts the plates on the bar with its hands, one by one: a heavy plate takes both hands and a push, a small one it throws. Then it somersaults over them, lands next to them and holds on to the bar. |
 | Anything else | Awake |
 
-It also turns up in a few other places. There it stands still, because nothing is happening at that moment. Only at the end of a block does it come up once. There is one buddy at a time: while a workout runs it is on the bar of that workout and not on the week bar, and when it looks over a sheet it has left the loaded bar behind it. The Guide is the exception, because it explains the four heights.
+It also turns up in a few other places. There it stands still, because nothing is happening at that moment. Only at the end of a block does it come up once. There is one buddy at a time: while a workout runs it is on the bar of that workout and not on the week bar, and when it looks over a sheet it has left the loaded bar behind it. It also leaves the week bar while a past Session is open over the plan. The Guide is the exception, because it explains the four heights.
 
 | Place | What it shows |
 |---|---|
-| Week bar in Progress and View program | It stands on this week |
+| Week bar in Progress and Plan | It stands on this week |
 | "What do you want to do next?" at the end of a block | It looks over the edge of the sheet |
 | A past Session with a new best of 2 kg or more | The same loaded bar as on the Session Summary |
 | The Guide, under Resting | What its height means |

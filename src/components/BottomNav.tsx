@@ -1,13 +1,13 @@
 import { ReactNode } from 'react';
 import { useTrainingStore } from '@/store/useTrainingStore';
 
-export type Tab = 'train' | 'progress' | 'history' | 'guide';
+export type Tab = 'train' | 'plan' | 'progress' | 'history';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'train', label: 'Train', icon: 'M2 12h1.5M20.5 12H22M9 12h6M5.5 9v6M8.5 5.5v13M15.5 5.5v13M18.5 9v6' },
+  { id: 'plan', label: 'Plan', icon: 'M9 6.5h11.5M9 12h11.5M9 17.5h11.5M3.8 6.5h.9M3.8 12h.9M3.8 17.5h.9' },
   { id: 'progress', label: 'Progress', icon: 'M3 16.5 9 10.5l4 4 8-8' },
   { id: 'history', label: 'History', icon: 'M6.5 5h11a3 3 0 0 1 3 3v9.5a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.5 10h17M8 2.8v3.7M16 2.8v3.7' },
-  { id: 'guide', label: 'Guide', icon: 'M3.5 5.5c2.8-1 5.9-.8 8.5.8 2.6-1.6 5.7-1.8 8.5-.8V19c-2.8-1-5.9-.8-8.5.8-2.6-1.6-5.7-1.8-8.5-.8zM12 6.3v13.5' },
 ];
 
 interface BottomNavProps {

@@ -34,13 +34,13 @@ iOS deployment target: **17.0**. Signing uses a free Apple Developer "Personal T
 
 ## Architecture
 
-**Single-page app** — all routing happens client-side via a `screen` state machine in `src/pages/Index.tsx`. There is only one real route (`/`). The `screen` state (`tabs | program | summary`) controls which view renders; the bottom menu (`train | progress | history | guide`) is only visible in the `tabs` screen. A running workout (`activeSession` in the store) covers every screen until it is minimised to a bar above the menu, so it also comes back after a reload. Check-in, training maxes, filters and details are sheets (`BottomSheet` in `src/components/kit.tsx`).
+**Single-page app** — all routing happens client-side via a `screen` state machine in `src/pages/Index.tsx`. There is only one real route (`/`). The `screen` state (`tabs | guide | summary`) controls which view renders; the bottom menu (`train | plan | progress | history`) is only visible in the `tabs` screen. A running workout (`activeSession` in the store) covers every screen until it is minimised to a bar above the menu, so it also comes back after a reload. The Guide opens with the info button on Train. Check-in, training maxes, filters and details are sheets (`BottomSheet` in `src/components/kit.tsx`).
 
 **State** — `src/store/useTrainingStore.ts` is the single Zustand store (persisted to localStorage as `training-store`). All workout mutations go through this store. Seeded with sample data from `src/data/` on first load.
 
 **Types** — `src/types/training.ts` defines all domain types and the e1RM formula. Main lifts (Squat, Bench Press, Deadlift) get e1RM calculation; other exercises don't.
 
-**Components** — flat under `src/components/`. Each major screen has its own component (`ActiveWorkout`, `ReadinessCheck`, `SessionSummary`, `ProgramOverview`, `TrainTab`, `ProgressTab`, `HistoryTab`, `GuideTab`). Shared parts (pills, sheets, sections, segmented choices) are in `kit.tsx`. `src/components/ui/` is shadcn/ui — don't modify these.
+**Components** — flat under `src/components/`. Each major screen has its own component (`ActiveWorkout`, `ReadinessCheck`, `SessionSummary`, `TrainTab`, `PlanTab`, `ProgressTab`, `HistoryTab`, `Guide`). Shared parts (pills, sheets, sections, segmented choices) are in `kit.tsx`. `src/components/ui/` is shadcn/ui — don't modify these.
 
 **Path alias** — `@/` maps to `src/`.
 
@@ -50,7 +50,8 @@ iOS deployment target: **17.0**. Signing uses a free Apple Developer "Personal T
 
 - Light mode only — no dark mode support.
 - Colours, type sizes and corners come from the tokens in `tailwind.config.ts`. Solid clay means now or a new best, pale clay means recorded, black means selected. Clay is never used for destructive actions.
-- The Guide (`GuideTab.tsx`) follows `docs/powerlifting-knowledge.md`. Change both together.
+- The dates in the plan are worked out in `src/lib/plan.ts` and never stored. Nothing is shown as late or missed (ADR-0016).
+- The Guide (`Guide.tsx`) follows `docs/powerlifting-knowledge.md`. Change both together.
 - The logo is `docs/logo/buddy.svg`, with a simpler drawing for the browser tab in `public/icon.svg`. After changing either, run `node docs/logo/build.mjs` to remake all icons and the iOS splash.
 - The buddy (`Buddy.tsx`, poses in `src/lib/buddyPose.ts`) shows training state and never reacts to readiness, absence or a falling lift (ADR-0015). It is silent, and it holds still between changes.
 - Mobile-first, one-handed use: 44px+ touch targets, generous padding.

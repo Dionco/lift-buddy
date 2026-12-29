@@ -174,6 +174,8 @@ export interface ProgramDay {
   id: string;
   name: string;
   exercises: ProgramExercise[];
+  /** Days off between this Day and the next one. The Plan tab gets its dates from it. */
+  restDaysAfter?: number;
 }
 
 export interface ProgramWeek {

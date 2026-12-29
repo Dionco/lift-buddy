@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backoffSets, buildSlots, daySummary, nextSet, planText, platesPerSide } from '@/lib/workoutPlan';
+import { backoffSets, buildSlots, dayExtras, dayLines, nextSet, planText, platesPerSide } from '@/lib/workoutPlan';
 import { EXERCISES } from '@/data/exerciseLibrary';
 import { Exercise, ExerciseLog, ProgramDay, Session, SetLog, SetPrescription, diffSessionAgainstDay } from '@/types/training';
 
@@ -29,13 +29,40 @@ describe('planText', () => {
   ])('%o', (p, text) => expect(planText(p)).toBe(text));
 });
 
-it('daySummary names the barbell work, with one capital', () => {
-  const max: SetPrescription = { sets: 1, reps: 'MR', loadPercentage: 80 };
-  const sets: SetPrescription = { sets: 5, reps: '3', loadPercentage: 80 };
-  expect(daySummary(day([squat, max], [squat, sets], [bench, max], [lateralRaise, sets]))).toBe('Squat max reps and 5 × 3, bench press max reps');
-  expect(daySummary(day([EXERCISES.closeGripBench, sets]))).toBe('Close-grip bench 5 × 3');
-  expect(daySummary(day([lateralRaise, sets]))).toBe('Accessories only');
-  expect(daySummary(day())).toBe('Rest');
+describe('a day in the plan', () => {
+  const maxes = { squat: 180, bench: 120, deadlift: 220 };
+  const accessory: SetPrescription = { sets: 3, reps: '10', rpeTarget: 9 };
+  const work = (...exercises: Array<[Exercise, SetPrescription]>) =>
+    dayLines(day(...exercises), maxes, 2.5).map((l) => `${l.name} ${l.work}`);
+
+  it('gives each barbell lift its heaviest set', () => {
+    expect(work(
+      [squat, { sets: 1, reps: 'MR', loadPercentage: 80 }],
+      [squat, { sets: 5, reps: '3', loadPercentage: 80 }],
+      [bench, { sets: 3, reps: '5', loadPercentage: 75 }],
+      [bench, { sets: 1, reps: '1', loadPercentage: 90 }],
+      [EXERCISES.closeGripBench, { sets: 4, reps: '5', loadPercentage: 70 }],
+      [lateralRaise, accessory],
+    )).toEqual(['Squat 145 kg, max reps', 'Bench press 107.5 kg × 1', 'Close-grip bench 4 × 5 at 85 kg']);
+  });
+
+  it('shows how far the attempts of a test day go', () => {
+    expect(work(
+      [squat, { sets: 1, reps: '1', loadPercentage: 92, label: 'Opener' }],
+      [squat, { sets: 1, reps: '1', loadPercentage: 100, label: 'Third attempt' }],
+    )).toEqual(['Squat up to 180 kg']);
+  });
+
+  it('gives percentages when there are no training maxes', () => {
+    expect(dayLines(day([squat, { sets: 3, reps: '4-6', loadPercentage: 87 }]), null, 2.5)).toEqual([{ name: 'Squat', work: '3 × 4–6 at 87%' }]);
+  });
+
+  it('counts the rest of the day', () => {
+    expect(dayExtras(day([squat, accessory]))).toBeNull();
+    expect(dayExtras(day([squat, accessory], [lateralRaise, accessory]))).toBe('1 accessory');
+    expect(dayExtras(day([dbInclineBench, accessory], [lateralRaise, accessory]))).toBe('2 accessories');
+    expect(dayExtras(day())).toBe('Rest');
+  });
 });
 
 it('backoffSets follows the program: 10, 8, 5 or none', () => {

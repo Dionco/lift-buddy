@@ -1,26 +1,35 @@
 import { ReactNode, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { ChevronRight, Info, X } from 'lucide-react';
+import { usePlan } from '@/hooks/usePlan';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { fatigueSignal } from '@/lib/progressSignal';
 import { programRequiresTrainingMaxes } from '@/lib/loadCalc';
+import type { PlannedDay } from '@/lib/plan';
 import { getCurrentLocation } from '@/lib/programCursor';
 import { buildSlots, dayLogs, dayTitle, formatKg, usesBarbell, type WorkoutSlot } from '@/lib/workoutPlan';
 import { Page, Section, SmallButton } from './kit';
+import { PlannedDaySheet } from './PlannedDaySheet';
 
 interface TrainTabProps {
   /** A workout is running: starting another one would throw it away. */
   sessionRunning: boolean;
   onStartEmpty: () => void;
-  onViewProgram: () => void;
+  onViewPlan: () => void;
+  onOpenGuide: () => void;
   onSetMaxes: () => void;
 }
 
-export function TrainTab({ sessionRunning, onStartEmpty, onViewProgram, onSetMaxes }: TrainTabProps) {
+/** Planned workouts under "Coming up". */
+const COMING_UP = 3;
+
+export function TrainTab({ sessionRunning, onStartEmpty, onViewPlan, onOpenGuide, onSetMaxes }: TrainTabProps) {
   const program = useTrainingStore((s) => s.program);
   const sessions = useTrainingStore((s) => s.sessions);
   const trainingMaxes = useTrainingStore((s) => s.trainingMaxes);
   const loadingIncrement = useTrainingStore((s) => s.loadingIncrement);
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const [openDay, setOpenDay] = useState<PlannedDay | null>(null);
+  const { weeks, today } = usePlan();
   const location = getCurrentLocation(program);
   const day = location?.day;
 
@@ -44,10 +53,17 @@ export function TrainTab({ sessionRunning, onStartEmpty, onViewProgram, onSetMax
     </button>
   );
 
+  const guide = (
+    <button type="button" aria-label="Guide" onClick={onOpenGuide} className="-mr-2.5 grid size-11 shrink-0 place-items-center text-ink">
+      <Info size={24} strokeWidth={2} />
+    </button>
+  );
+
   if (!location || !day) {
     return (
-      <Page className="pt-16">
-        <h1 className="text-t36">No program</h1>
+      <Page className="pt-1.5">
+        <div className="flex justify-end">{guide}</div>
+        <h1 className="mt-1 text-t36">No program</h1>
         <p className="mt-2 text-t17 !leading-normal text-ink-2">You can still log a workout of your own.</p>
         {startEmpty}
       </Page>
@@ -68,7 +84,11 @@ export function TrainTab({ sessionRunning, onStartEmpty, onViewProgram, onSetMax
     { title: 'Accessories', slots: slots.filter((s) => !usesBarbell(s.exercise)) },
   ].filter((g) => g.slots.length > 0);
 
-  // "Squat MR10 + DL MR10" reads best with each part on its own line.
+  const planned = weeks.flatMap((w) => w.days);
+  const nextDate = planned.find((d) => d.place === 'next')?.date ?? today;
+  const comingUp = planned.filter((d) => d.place === 'later').slice(0, COMING_UP);
+
+  // "Squat triples + heavy deadlift" reads best with each part on its own line.
   const [title, ...rest] = dayTitle(day).split(' + ');
 
   return (
@@ -77,10 +97,9 @@ export function TrainTab({ sessionRunning, onStartEmpty, onViewProgram, onSetMax
         <div className="flex min-h-11 items-center justify-between text-t15 text-soft">
           <span>
             Week {week.weekNumber}, day {dayIndex + 1} of {week.days.length}
+            {nextDate > today && `, planned for ${new Date(nextDate).toLocaleDateString('en-GB', { weekday: 'long' })}`}
           </span>
-          <button type="button" onClick={onViewProgram} className="-mr-2 min-h-11 px-2 font-strong text-ink">
-            View program
-          </button>
+          {guide}
         </div>
         <h1 className="mt-1 text-t36">
           {title}
@@ -130,10 +149,44 @@ export function TrainTab({ sessionRunning, onStartEmpty, onViewProgram, onSetMax
       ))}
       {groups.length === 0 && (
         <p className="mt-5 text-t17 !leading-normal text-ink-2">
-          Nothing is planned today. Rest, or move a little: a walk, some stretching, or a few easy sets with an empty bar.
+          Nothing is planned for this day. Rest, or move a little: a walk, some stretching, or a few easy sets with an empty bar.
         </p>
       )}
+      {comingUp.length > 0 && (
+        <Section
+          title="Coming up"
+          aside={
+            <button type="button" onClick={onViewPlan} className="-mr-2 min-h-11 px-2 text-t15 font-strong">
+              Whole plan
+            </button>
+          }
+        >
+          <ul>
+            {comingUp.map((d) => (
+              <li key={d.day.id} className="border-t border-line first:border-t-0">
+                <button type="button" onClick={() => setOpenDay(d)} className="flex min-h-[52px] w-full items-center gap-3 py-2 text-left">
+                  <span className="w-[52px] shrink-0 text-t15 text-soft">
+                    {new Date(d.date!).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}
+                  </span>
+                  <span className="min-w-0 flex-1 text-t17 font-strong">{dayTitle(d.day)}</span>
+                  <ChevronRight size={18} strokeWidth={2.2} className="shrink-0 text-soft" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       {startEmpty}
+      {openDay && (
+        <PlannedDaySheet
+          planned={openDay}
+          onClose={() => setOpenDay(null)}
+          onMoved={() => {
+            setOpenDay(null);
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
     </Page>
   );
 }
@@ -142,7 +195,7 @@ function PlanRow({ slot, barbell }: { slot: WorkoutSlot; barbell: boolean }) {
   const sets = slot.sets.length;
   const { weight } = slot.sets[0];
   return (
-    <li className={`flex items-center gap-3 border-t border-line first:border-t-0 ${barbell ? 'min-h-[68px]' : 'min-h-[62px]'} ${slot.note ? 'py-2' : ''}`}>
+    <li className={`flex items-center gap-3 border-t border-line first:border-t-0 py-2 ${barbell ? 'min-h-[68px]' : 'min-h-[62px]'}`}>
       {/* One bar per set; the plan text says the same in words. */}
       <span aria-hidden="true" className="flex w-[42px] shrink-0 flex-wrap gap-0.5">
         {Array.from({ length: sets }, (_, i) => (

@@ -286,3 +286,27 @@ describe('v10 migration (sets ticked but stored as not completed)', () => {
     expect(migrated.activeSession!.exercises[0].sets.map((s) => s.completed)).toEqual(expected);
   });
 });
+
+describe('migration to v12', () => {
+  const lastDay = canditoHybridProgram.blocks[2].weeks[1].days[4];
+  const session = (id: string, startTime: number, programDayId: string) => ({ id: `session-${id}`, startTime, exercises: [], programDayId });
+  const old = (cursor: [number, number, number], ...sessions: ReturnType<typeof session>[]) => {
+    const program = structuredClone(canditoHybridProgram);
+    program.blocks[0].weeks[0].days[0].name = 'Day 1 — Heavy Lower + Bench D1';
+    [program.currentBlockIndex, program.currentWeekIndex, program.currentDayIndex] = cursor;
+    return migrate({ ...useTrainingStore.getState(), program, sessions, programStartedAt: undefined }, 11);
+  };
+
+  it('brings the new workout names, and keeps the place in the program', () => {
+    const { program, programStartedAt } = old([1, 0, 2]);
+    expect(program.blocks[0].weeks[0].days[0].name).toBe('Day 1 — Heavy squat + deadlift + bench');
+    expect([program.currentBlockIndex, program.currentWeekIndex, program.currentDayIndex]).toEqual([1, 0, 2]);
+    expect(programStartedAt).toBeNull();
+  });
+
+  it('starts this round after the last test day, unless you are still on it', () => {
+    const tested = session('t', 5000, lastDay.id);
+    expect(old([0, 0, 2], session('n', 9000, 'ch-w1-d1'), tested).programStartedAt).toBe(5001);
+    expect(old([2, 1, 4], tested).programStartedAt).toBeNull();
+  });
+});

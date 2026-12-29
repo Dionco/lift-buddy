@@ -1,15 +1,18 @@
 import { ReactNode } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { CANDITO_REP_MULTIPLIERS } from '@/lib/canditoMultipliers';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { Buddy } from './Buddy';
-import { Page } from './kit';
 
 /** What the app is for and what a lifter needs to know, in plain words.
  *  Follows docs/powerlifting-knowledge.md; change both together. */
-export function GuideTab() {
+export function Guide({ onBack }: { onBack: () => void }) {
   return (
-    <Page>
-      <h1 className="text-t36">Guide</h1>
+    <main className="mx-auto max-w-[480px] px-5 pb-[max(34px,env(safe-area-inset-bottom))] pt-[max(6px,env(safe-area-inset-top))]">
+      <button type="button" aria-label="Back" onClick={onBack} className="-ml-3 grid size-11 place-items-center">
+        <ChevronLeft size={24} strokeWidth={2.2} />
+      </button>
+      <h1 className="mt-0.5 text-t36">Guide</h1>
       <P className="mt-2.5">
         Lift Buddy helps you get stronger in the squat, bench press and deadlift. Your program sets the weights for the
         barbell lifts, you record what you really lifted, and the app shows whether you are getting stronger.
@@ -40,7 +43,7 @@ export function GuideTab() {
           {body}
         </section>
       ))}
-    </Page>
+    </main>
   );
 }
 
@@ -127,6 +130,7 @@ const CHAPTERS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <Terms
         items={[
+          ['Ahead', 'Plan shows your next workouts with their dates and weights. If you train a day later, the rest moves along by a day.'],
           ['Before', 'Note how you slept and how you feel. It changes nothing in your plan, but helps explain a good or bad day later.'],
           ['During', 'Do the planned sets and rate each one. Log the reps you really did, also when you missed some. Warm-ups are not recorded.'],
           ['After', 'Look at your trend over a few weeks. One bad day says very little.'],

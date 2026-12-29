@@ -19,7 +19,8 @@ import { EXERCISES } from './exerciseLibrary';
  * exercise's main-lift basis. RPE-only entries (rpeTarget without
  * loadPercentage) are autoregulated — the lifter picks the load.
  *
- * Schedule: 5 sessions/week (Mon · Tue · Thu · Fri · Sat). Wed & Sun rest.
+ * Schedule: 5 days a week, 2 on, 1 off, 3 on, 1 off (`restDaysAfter`). Started on a
+ * Monday that is Mon · Tue · Thu · Fri · Sat.
  */
 
 const pe = (
@@ -30,7 +31,7 @@ const pe = (
 // ─── WEEK 1 ─ Hypertrophy (moderate) ─────────────────────────────────────
 const w1: ProgramDay[] = [
   {
-    id: 'ch-w1-d1', name: 'Day 1 — Heavy Lower + Bench D1',
+    id: 'ch-w1-d1', name: 'Day 1 — Heavy squat + deadlift + bench',
     exercises: [
       pe(EXERCISES.squat,         { sets: 4, reps: '6', loadPercentage: 80 }),
       pe(EXERCISES.deadlift,      { sets: 2, reps: '6', loadPercentage: 80 }),
@@ -39,7 +40,7 @@ const w1: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w1-d2', name: 'Day 2 — Bench Volume (Close Grip)',
+    id: 'ch-w1-d2', name: 'Day 2 — Close-grip bench', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.closeGripBench, { sets: 4, reps: '5', loadPercentage: 67 }),
       pe(EXERCISES.ohcTricepsExt,  { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1 and 2 at RPE 8 to 9. Take set 3 to failure.' }),
@@ -47,21 +48,21 @@ const w1: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w1-d3', name: 'Day 3 — Pause Bench + Comp Volume',
+    id: 'ch-w1-d3', name: 'Day 3 — Paused bench + bench volume',
     exercises: [
       pe(EXERCISES.pausedBench, { sets: 3, reps: '1',  loadPercentage: 88, notes: 'Pause for 2 counts on your chest. Work on technique, not on weight.' }),
       pe(EXERCISES.bench,       { sets: 4, reps: '6',  loadPercentage: 65 }),
     ],
   },
   {
-    id: 'ch-w1-d4', name: 'Day 4 — Volume Lower',
+    id: 'ch-w1-d4', name: 'Day 4 — Lighter squat + paused deadlift',
     exercises: [
       pe(EXERCISES.squat,         { sets: 4, reps: '8', loadPercentage: 71 }),
       pe(EXERCISES.pausedDeadlift,{ sets: 3, reps: '6', loadPercentage: 65 }),
     ],
   },
   {
-    id: 'ch-w1-d5', name: 'Day 5 — Bench Heavy Single + Accessories',
+    id: 'ch-w1-d5', name: 'Day 5 — Heavy bench single + accessories', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.bench,           { sets: 1, reps: '1', loadPercentage: 90, notes: 'Leave 2 or 3 reps in the tank. Week 1 is for getting used to heavy weight.' }),
       pe(EXERCISES.bench,           { sets: 3, reps: '5', loadPercentage: 75, notes: 'Back-off sets after the heavy single.' }),
@@ -79,7 +80,7 @@ const MR_BACKOFF_NOTE = 'Stop at RPE 10. Your reps decide how many back-off sets
 const BACKOFF_NOTE = 'The max-rep set decides how many. Rest 60 seconds between them.';
 const w2: ProgramDay[] = [
   {
-    id: 'ch-w2-d1', name: 'Day 1 — Squat MR10 + DL MR10',
+    id: 'ch-w2-d1', name: 'Day 1 — Max-rep squat + max-rep deadlift',
     exercises: [
       pe(EXERCISES.squat,         { sets: 1, reps: 'MR', loadPercentage: 80, notes: MR_BACKOFF_NOTE }),
       pe(EXERCISES.squat,         { sets: 5, reps: '3',  loadPercentage: 80, setsFromMaxReps: true, restSeconds: 60, notes: BACKOFF_NOTE }),
@@ -89,7 +90,7 @@ const w2: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w2-d2', name: 'Day 2 — Bench Volume (Close Grip)',
+    id: 'ch-w2-d2', name: 'Day 2 — Close-grip bench', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.closeGripBench, { sets: 4, reps: '5', loadPercentage: 70 }),
       pe(EXERCISES.ohcTricepsExt,  { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1 and 2 at RPE 8 to 9. Take set 3 to failure.' }),
@@ -97,14 +98,14 @@ const w2: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w2-d3', name: 'Day 3 — Pause Bench + Comp Volume',
+    id: 'ch-w2-d3', name: 'Day 3 — Paused bench + bench volume',
     exercises: [
       pe(EXERCISES.pausedBench, { sets: 3, reps: '1', loadPercentage: 90 }),
       pe(EXERCISES.bench,       { sets: 4, reps: '6', loadPercentage: 67.5 }),
     ],
   },
   {
-    id: 'ch-w2-d4', name: 'Day 4 — Squat MR10 + Pause DL',
+    id: 'ch-w2-d4', name: 'Day 4 — Max-rep squat + paused deadlift',
     exercises: [
       pe(EXERCISES.squat,          { sets: 1, reps: 'MR', loadPercentage: 81, notes: MR_BACKOFF_NOTE }),
       pe(EXERCISES.squat,          { sets: 5, reps: '3',  loadPercentage: 81, setsFromMaxReps: true, restSeconds: 60, notes: BACKOFF_NOTE }),
@@ -112,7 +113,7 @@ const w2: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w2-d5', name: 'Day 5 — Bench Heavy Single + Accessories',
+    id: 'ch-w2-d5', name: 'Day 5 — Heavy bench single + accessories', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.bench,          { sets: 1, reps: '1', loadPercentage: 92.5 }),
       pe(EXERCISES.bench,          { sets: 3, reps: '5', loadPercentage: 77.5 }),
@@ -126,7 +127,7 @@ const w2: ProgramDay[] = [
 // ─── WEEK 3 ─ Linear Max OT (Intensification) ────────────────────────────
 const w3: ProgramDay[] = [
   {
-    id: 'ch-w3-d1', name: 'Day 1 — Heavy Squat + DL + Bench D1',
+    id: 'ch-w3-d1', name: 'Day 1 — Heavy squat + deadlift + bench',
     exercises: [
       pe(EXERCISES.squat,         { sets: 3, reps: '4-6', loadPercentage: 87, rpeTarget: 9 }),
       pe(EXERCISES.deadlift,      { sets: 3, reps: '3-6', loadPercentage: 88, rpeTarget: 9 }),
@@ -134,7 +135,7 @@ const w3: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w3-d2', name: 'Day 2 — Bench Volume (Close Grip)',
+    id: 'ch-w3-d2', name: 'Day 2 — Close-grip bench', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.closeGripBench, { sets: 3, reps: '5', loadPercentage: 72.5 }),
       pe(EXERCISES.ohcTricepsExt,  { sets: 3, reps: '8-12', rpeTarget: 9 }),
@@ -142,21 +143,21 @@ const w3: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w3-d3', name: 'Day 3 — Pause Bench + Comp Volume',
+    id: 'ch-w3-d3', name: 'Day 3 — Paused bench + bench volume',
     exercises: [
       pe(EXERCISES.pausedBench, { sets: 3, reps: '1', loadPercentage: 91 }),
       pe(EXERCISES.bench,       { sets: 3, reps: '5', loadPercentage: 72.5 }),
     ],
   },
   {
-    id: 'ch-w3-d4', name: 'Day 4 — Volume Lower',
+    id: 'ch-w3-d4', name: 'Day 4 — One heavy squat set + paused deadlift',
     exercises: [
       pe(EXERCISES.squat,          { sets: 1, reps: '4-6', loadPercentage: 88, rpeTarget: 9 }),
       pe(EXERCISES.pausedDeadlift, { sets: 2, reps: '5',   loadPercentage: 72.5 }),
     ],
   },
   {
-    id: 'ch-w3-d5', name: 'Day 5 — Bench Heavy Single + Accessories',
+    id: 'ch-w3-d5', name: 'Day 5 — Heavy bench single + accessories', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.bench,          { sets: 1, reps: '1', loadPercentage: 95 }),
       pe(EXERCISES.bench,          { sets: 3, reps: '3', loadPercentage: 80 }),
@@ -173,7 +174,7 @@ const w3: ProgramDay[] = [
 // docket and ActiveWorkout.
 const w4: ProgramDay[] = [
   {
-    id: 'ch-w4-d1', name: 'Day 1 — Ascending Squat + Heavy DL + Bench D1',
+    id: 'ch-w4-d1', name: 'Day 1 — Squat triples + heavy deadlift',
     exercises: [
       pe(EXERCISES.squat,         { sets: 1, reps: '3', loadPercentage: 88, notes: 'First of three. The weight goes up each time.' }),
       pe(EXERCISES.squat,         { sets: 1, reps: '3', loadPercentage: 90, notes: 'Second of three.' }),
@@ -183,7 +184,7 @@ const w4: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w4-d2', name: 'Day 2 — Bench Volume (Close Grip)',
+    id: 'ch-w4-d2', name: 'Day 2 — Close-grip bench', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.closeGripBench, { sets: 3, reps: '5', loadPercentage: 72.5 }),
       pe(EXERCISES.ohcTricepsExt,  { sets: 3, reps: '8-10', rpeTarget: 9 }),
@@ -191,21 +192,21 @@ const w4: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w4-d3', name: 'Day 3 — Pause Bench + Comp Volume',
+    id: 'ch-w4-d3', name: 'Day 3 — Paused bench + bench volume',
     exercises: [
       pe(EXERCISES.pausedBench, { sets: 3, reps: '1', loadPercentage: 92 }),
       pe(EXERCISES.bench,       { sets: 3, reps: '3', loadPercentage: 80 }),
     ],
   },
   {
-    id: 'ch-w4-d4', name: 'Day 4 — Volume Lower (Heavy Doubles)',
+    id: 'ch-w4-d4', name: 'Day 4 — Heavy squat doubles + paused deadlift',
     exercises: [
       pe(EXERCISES.squat,          { sets: 2, reps: '2', loadPercentage: 90 }),
       pe(EXERCISES.pausedDeadlift, { sets: 1, reps: '3', loadPercentage: 80 }),
     ],
   },
   {
-    id: 'ch-w4-d5', name: 'Day 5 — Bench Heavy Single + Accessories',
+    id: 'ch-w4-d5', name: 'Day 5 — Heavy bench single + accessories', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.bench,          { sets: 1, reps: '1', loadPercentage: 97 }),
       pe(EXERCISES.bench,          { sets: 5, reps: '3', loadPercentage: 85 }),
@@ -222,7 +223,7 @@ const w4: ProgramDay[] = [
 // week. Tuesday is intentionally light; Friday is rest.
 const w5: ProgramDay[] = [
   {
-    id: 'ch-w5-d1', name: 'Day 1 — Squat MR Test',
+    id: 'ch-w5-d1', name: 'Day 1 — Squat max-rep test',
     exercises: [
       pe(EXERCISES.squat,          { sets: 1, reps: 'MR', loadPercentage: 95, notes: 'Stop at RPE 10. Your reps set your new training max.' }),
       pe(EXERCISES.pausedDeadlift, { sets: 2, reps: '3',  loadPercentage: 80, notes: 'Keep it light. Save your back for the deadlift test on day 3.' }),
@@ -230,7 +231,7 @@ const w5: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w5-d2', name: 'Day 2 — Bench Volume (Light)',
+    id: 'ch-w5-d2', name: 'Day 2 — Light close-grip bench', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.closeGripBench, { sets: 3, reps: '5', loadPercentage: 67 }),
       pe(EXERCISES.ohcTricepsExt,  { sets: 2, reps: '10', rpeTarget: 8 }),
@@ -238,20 +239,20 @@ const w5: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w5-d3', name: 'Day 3 — Deadlift MR Test',
+    id: 'ch-w5-d3', name: 'Day 3 — Deadlift max-rep test',
     exercises: [
       pe(EXERCISES.deadlift, { sets: 1, reps: 'MR', loadPercentage: 95, notes: 'Stop at RPE 10. Your reps set your new training max.' }),
     ],
   },
   {
-    id: 'ch-w5-d4', name: 'Day 4 — Rest (optional light accessories)',
+    id: 'ch-w5-d4', name: 'Day 4 — Rest, or light accessories',
     exercises: [
       pe(EXERCISES.ohcTricepsExt, { sets: 2, reps: '12', rpeTarget: 7, notes: 'Optional. Skip it if you still feel tired.' }),
       pe(EXERCISES.lateralRaise,  { sets: 2, reps: '15', rpeTarget: 7, notes: 'Optional. Skip it if you still feel tired.' }),
     ],
   },
   {
-    id: 'ch-w5-d5', name: 'Day 5 — Bench MR Test',
+    id: 'ch-w5-d5', name: 'Day 5 — Bench max-rep test', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.bench, { sets: 1, reps: 'MR', loadPercentage: 96, notes: 'Stop at RPE 10. Your reps set your new training max. Nothing else today, so you recover for week 6.' }),
     ],
@@ -264,21 +265,21 @@ const w5: ProgramDay[] = [
 // for new 1RM inputs before computing Week 6 loads.
 const w6: ProgramDay[] = [
   {
-    id: 'ch-w6-d1', name: 'Day 1 — Squat + Bench Openers Practice',
+    id: 'ch-w6-d1', name: 'Day 1 — Squat opener + bench opener',
     exercises: [
       pe(EXERCISES.squat, { sets: 2, reps: '2', loadPercentage: 92, notes: 'Your opening weight for test day. It should feel like RPE 7 to 8.' }),
       pe(EXERCISES.bench, { sets: 2, reps: '2', loadPercentage: 93, notes: 'Your opening weight for test day.' }),
     ],
   },
   {
-    id: 'ch-w6-d2', name: 'Day 2 — DL Opener + Bench Singles',
+    id: 'ch-w6-d2', name: 'Day 2 — Deadlift opener + bench singles', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.deadlift, { sets: 2, reps: '2', loadPercentage: 92, notes: 'Your opening weight for test day.' }),
       pe(EXERCISES.bench,    { sets: 3, reps: '1', loadPercentage: 86, notes: 'Speed work. Move the bar fast.' }),
     ],
   },
   {
-    id: 'ch-w6-d3', name: 'Day 3 — Light Triples (all lifts)',
+    id: 'ch-w6-d3', name: 'Day 3 — Light triples',
     exercises: [
       pe(EXERCISES.squat,    { sets: 2, reps: '3', loadPercentage: 75 }),
       pe(EXERCISES.bench,    { sets: 2, reps: '3', loadPercentage: 75 }),
@@ -286,11 +287,11 @@ const w6: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w6-d4', name: 'Day 4 — Recovery',
+    id: 'ch-w6-d4', name: 'Day 4 — Rest',
     exercises: [],
   },
   {
-    id: 'ch-w6-d5', name: 'Day 5 — Test Day',
+    id: 'ch-w6-d5', name: 'Day 5 — Test day', restDaysAfter: 1,
     exercises: [
       pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 92,  label: 'Opener', notes: 'Around RPE 7 to 8. Pick a weight you are sure of.' }),
       pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 97,  label: 'Second attempt', notes: 'Around RPE 9.' }),
