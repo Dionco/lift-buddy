@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { useTrainingStore } from '@/store/useTrainingStore';
-import { ExerciseLog, ReadinessCheckIn, TrainingMaxes } from '@/types/training';
+import { useState } from 'react';
+import { useTrainingStore, type ExerciseLogInput } from '@/store/useTrainingStore';
+import { ReadinessCheckIn, TrainingMaxes } from '@/types/training';
 import { isSameCalendarDay } from '@/lib/sameCalendarDay';
 import { BottomNav } from '@/components/BottomNav';
 import { TrainTab } from '@/components/TrainTab';
@@ -14,7 +14,6 @@ import { WorkoutMiniBar } from '@/components/WorkoutMiniBar';
 import { SessionSummary } from '@/components/SessionSummary';
 
 type Screen = 'tabs' | 'program' | 'maxes' | 'readiness' | 'workout' | 'summary';
-const MINIMIZE_THRESHOLD = 140;
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState<'train' | 'progress' | 'history'>('train');
@@ -30,17 +29,13 @@ const Index = () => {
   const [pendingStart, setPendingStart] = useState<{
     name?: string;
     dayId?: string;
-    exercises?: ExerciseLog[];
+    exercises?: ExerciseLogInput[];
   } | null>(null);
-
-  // Drag state — drives the session-frame transform while the user drags.
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
 
   // Stats reported by ActiveWorkout — keep the mini bar in sync.
   const [stats, setStats] = useState<SessionStats>({ doneSets: 0, totalSets: 0 });
 
-  const handleStartWorkout = (exercises?: ExerciseLog[], name?: string, dayId?: string) => {
+  const handleStartWorkout = (exercises?: ExerciseLogInput[], name?: string, dayId?: string) => {
     // Same-day reuse: if the lifter already filled in Readiness today, don't
     // re-prompt — start the Session and replay the saved check-in. The cancel
     // path discards activeSession but `lastReadiness` is persisted on the
@@ -85,46 +80,6 @@ const Index = () => {
 
   const handleSummaryClose = () => {
     setScreen('tabs');
-  };
-
-  const minimize = () => {
-    setSessionMinimized(true);
-    setDragY(0);
-  };
-  const resume = () => {
-    setSessionMinimized(false);
-    setDragY(0);
-  };
-
-  // Session frame transform — scale + fade while the user drags downward.
-  const frameStyle = useMemo<React.CSSProperties>(() => {
-    if (sessionMinimized) return {};
-    if (dragY === 0) return {};
-    const frac = Math.min(1, dragY / 400);
-    const scale = 1 - frac * 0.18;
-    const ty = dragY * 0.55;
-    const radius = 16 + frac * 16;
-    return {
-      transform: `translateY(${ty}px) scale(${scale})`,
-      borderRadius: `${radius}px`,
-      opacity: 1 - frac * 0.3,
-    };
-  }, [dragY, sessionMinimized]);
-
-  const handleDragStart = () => setDragging(true);
-  const handleDrag = (dy: number) => setDragY(dy);
-  const handleDragEnd = (dy: number) => {
-    setDragging(false);
-    if (dy > MINIMIZE_THRESHOLD) {
-      // Snap to minimized: jump frame off-screen, then swap state.
-      setDragY(800);
-      setTimeout(() => {
-        setSessionMinimized(true);
-        setDragY(0);
-      }, 220);
-    } else {
-      setDragY(0);
-    }
   };
 
   if (screen === 'readiness') {
@@ -214,25 +169,23 @@ const Index = () => {
           doneSets={stats.doneSets}
           totalSets={stats.totalSets}
           visible={sessionMinimized}
-          onResume={resume}
+          onResume={() => setSessionMinimized(false)}
           onCancel={handleCancelWorkout}
         />
       )}
 
-      {/* SESSION FRAME — full-screen overlay; drag the handle to minimize */}
+      {/* The session stays mounted while minimised; `invisible` also takes its
+          controls out of reach of keyboards and screen readers. */}
       {screen === 'workout' && activeSession && (
         <div
-          className={`session-frame ${dragging ? 'is-dragging' : ''} ${
-            sessionMinimized ? 'is-minimized' : ''
+          className={`fixed inset-0 z-[60] flex flex-col bg-white pt-[env(safe-area-inset-top)] transition-[transform,visibility] duration-300 motion-reduce:transition-none ${
+            sessionMinimized ? 'invisible translate-y-full' : ''
           }`}
-          style={frameStyle}
         >
           <ActiveWorkout
             onFinish={handleFinish}
-            onMinimize={minimize}
-            onDragStart={handleDragStart}
-            onDrag={handleDrag}
-            onDragEnd={handleDragEnd}
+            onMinimize={() => setSessionMinimized(true)}
+            onDiscard={handleCancelWorkout}
             onStatsChange={setStats}
           />
         </div>

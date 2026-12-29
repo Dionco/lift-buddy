@@ -1,4 +1,14 @@
-import { Exercise, SetPrescription, TrainingMaxes, resolveLoadBasis } from '@/types/training';
+import { Exercise, MainLift, SetPrescription, TrainingMaxes, resolveLoadBasis } from '@/types/training';
+
+/** The TrainingMaxes field that belongs to a main lift. */
+export function trainingMaxKey(lift: MainLift): keyof TrainingMaxes {
+  return lift === 'Squat' ? 'squat' : lift === 'Bench Press' ? 'bench' : 'deadlift';
+}
+
+/** 2.5% off, to the half kilo: the program's rule after fewer than 7 max reps. */
+export function loweredTrainingMax(max: number): number {
+  return Math.round(max * 0.975 * 2) / 2;
+}
 
 /**
  * Derive a prescribed weight from a SetPrescription's `loadPercentage` and the
@@ -20,10 +30,7 @@ export function calculatePrescribedWeight(
   if (!trainingMaxes) return null;
   const basis = resolveLoadBasis(prescription, exercise);
   if (!basis) return null;
-  const oneRm =
-    basis === 'Squat' ? trainingMaxes.squat :
-    basis === 'Bench Press' ? trainingMaxes.bench :
-    basis === 'Deadlift' ? trainingMaxes.deadlift : null;
+  const oneRm = trainingMaxes[trainingMaxKey(basis)];
   if (oneRm == null || oneRm <= 0) return null;
 
   const raw = (prescription.loadPercentage / 100) * oneRm;

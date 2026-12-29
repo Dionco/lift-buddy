@@ -35,21 +35,21 @@ const w1: ProgramDay[] = [
       pe(EXERCISES.squat,         { sets: 4, reps: '6', loadPercentage: 80 }),
       pe(EXERCISES.deadlift,      { sets: 2, reps: '6', loadPercentage: 80 }),
       pe(EXERCISES.wideGripBench, { sets: 4, reps: '3', loadPercentage: 80 }),
-      pe(EXERCISES.dbBench,       { sets: 3, reps: '10-15', rpeTarget: 9, notes: 'Last set RPE 10' }),
+      pe(EXERCISES.dbBench,       { sets: 3, reps: '10-15', rpeTarget: 9, notes: 'Take the last set to RPE 10.' }),
     ],
   },
   {
     id: 'ch-w1-d2', name: 'Day 2 — Bench Volume (Close Grip)',
     exercises: [
       pe(EXERCISES.closeGripBench, { sets: 4, reps: '5', loadPercentage: 67 }),
-      pe(EXERCISES.ohcTricepsExt,  { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1-2 RPE 8-9, set 3 to failure' }),
-      pe(EXERCISES.dbSeatedOhp,    { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1-2 RPE 8-9, set 3 to failure' }),
+      pe(EXERCISES.ohcTricepsExt,  { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1 and 2 at RPE 8 to 9. Take set 3 to failure.' }),
+      pe(EXERCISES.dbSeatedOhp,    { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1 and 2 at RPE 8 to 9. Take set 3 to failure.' }),
     ],
   },
   {
     id: 'ch-w1-d3', name: 'Day 3 — Pause Bench + Comp Volume',
     exercises: [
-      pe(EXERCISES.pausedBench, { sets: 3, reps: '1',  loadPercentage: 88, notes: '2ct pause — focus on technique, do not chase weight' }),
+      pe(EXERCISES.pausedBench, { sets: 3, reps: '1',  loadPercentage: 88, notes: 'Pause for 2 counts on your chest. Work on technique, not on weight.' }),
       pe(EXERCISES.bench,       { sets: 4, reps: '6',  loadPercentage: 65 }),
     ],
   },
@@ -63,8 +63,8 @@ const w1: ProgramDay[] = [
   {
     id: 'ch-w1-d5', name: 'Day 5 — Bench Heavy Single + Accessories',
     exercises: [
-      pe(EXERCISES.bench,           { sets: 1, reps: '1', loadPercentage: 90, notes: 'Leave 2-3 in tank — week 1 acclimation' }),
-      pe(EXERCISES.bench,           { sets: 3, reps: '5', loadPercentage: 75, notes: 'Back-off after heavy single' }),
+      pe(EXERCISES.bench,           { sets: 1, reps: '1', loadPercentage: 90, notes: 'Leave 2 or 3 reps in the tank. Week 1 is for getting used to heavy weight.' }),
+      pe(EXERCISES.bench,           { sets: 3, reps: '5', loadPercentage: 75, notes: 'Back-off sets after the heavy single.' }),
       pe(EXERCISES.dbInclineBench,  { sets: 3, reps: '10-12', rpeTarget: 9 }),
       pe(EXERCISES.skullCrushers,   { sets: 3, reps: '8-12', rpeTarget: 9 }),
       pe(EXERCISES.lateralRaise,    { sets: 3, reps: '12-15', rpeTarget: 9 }),
@@ -73,15 +73,17 @@ const w1: ProgramDay[] = [
 ];
 
 // ─── WEEK 2 ─ Hypertrophy (higher — MR10 + back-off) ─────────────────────
-const MR_BACKOFF_NOTE =
-  'MR10: max reps to RPE 10. Back-off: 10 reps→10×3 / 8-9→8×3 / 7→5×3 / <7→skip, drop 1RM 2.5%. 60s rest.';
+// The number of back-off sets follows from the max-rep set: see `backoffSets`
+// in src/lib/workoutPlan.ts.
+const MR_BACKOFF_NOTE = 'Stop at RPE 10. Your reps decide how many back-off sets you do.';
+const BACKOFF_NOTE = 'The max-rep set decides how many. Rest 60 seconds between them.';
 const w2: ProgramDay[] = [
   {
     id: 'ch-w2-d1', name: 'Day 1 — Squat MR10 + DL MR10',
     exercises: [
       pe(EXERCISES.squat,         { sets: 1, reps: 'MR', loadPercentage: 80, notes: MR_BACKOFF_NOTE }),
-      pe(EXERCISES.squat,         { sets: 5, reps: '3',  loadPercentage: 80, notes: 'Back-off — adjust sets per MR result' }),
-      pe(EXERCISES.deadlift,      { sets: 1, reps: 'MR', loadPercentage: 80, notes: 'MR10 — no back-off on DL' }),
+      pe(EXERCISES.squat,         { sets: 5, reps: '3',  loadPercentage: 80, setsFromMaxReps: true, restSeconds: 60, notes: BACKOFF_NOTE }),
+      pe(EXERCISES.deadlift,      { sets: 1, reps: 'MR', loadPercentage: 80, notes: 'Stop at RPE 10. No back-off sets.' }),
       pe(EXERCISES.wideGripBench, { sets: 4, reps: '3',  loadPercentage: 82.5 }),
       pe(EXERCISES.dbBench,       { sets: 3, reps: '10-12', rpeTarget: 9 }),
     ],
@@ -90,8 +92,8 @@ const w2: ProgramDay[] = [
     id: 'ch-w2-d2', name: 'Day 2 — Bench Volume (Close Grip)',
     exercises: [
       pe(EXERCISES.closeGripBench, { sets: 4, reps: '5', loadPercentage: 70 }),
-      pe(EXERCISES.ohcTricepsExt,  { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1-2 RPE 8-9, set 3 to failure' }),
-      pe(EXERCISES.dbSeatedOhp,    { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1-2 RPE 8-9, set 3 to failure' }),
+      pe(EXERCISES.ohcTricepsExt,  { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1 and 2 at RPE 8 to 9. Take set 3 to failure.' }),
+      pe(EXERCISES.dbSeatedOhp,    { sets: 3, reps: '8-12', rpeTarget: 9, notes: 'Sets 1 and 2 at RPE 8 to 9. Take set 3 to failure.' }),
     ],
   },
   {
@@ -105,7 +107,7 @@ const w2: ProgramDay[] = [
     id: 'ch-w2-d4', name: 'Day 4 — Squat MR10 + Pause DL',
     exercises: [
       pe(EXERCISES.squat,          { sets: 1, reps: 'MR', loadPercentage: 81, notes: MR_BACKOFF_NOTE }),
-      pe(EXERCISES.squat,          { sets: 5, reps: '3',  loadPercentage: 81, notes: 'Back-off — adjust sets per MR result' }),
+      pe(EXERCISES.squat,          { sets: 5, reps: '3',  loadPercentage: 81, setsFromMaxReps: true, restSeconds: 60, notes: BACKOFF_NOTE }),
       pe(EXERCISES.pausedDeadlift, { sets: 3, reps: '6',  loadPercentage: 67.5 }),
     ],
   },
@@ -173,9 +175,9 @@ const w4: ProgramDay[] = [
   {
     id: 'ch-w4-d1', name: 'Day 1 — Ascending Squat + Heavy DL + Bench D1',
     exercises: [
-      pe(EXERCISES.squat,         { sets: 1, reps: '3', loadPercentage: 88, notes: 'Ascending triple 1/3' }),
-      pe(EXERCISES.squat,         { sets: 1, reps: '3', loadPercentage: 90, notes: 'Ascending triple 2/3' }),
-      pe(EXERCISES.squat,         { sets: 1, reps: '3', loadPercentage: 92, notes: 'Ascending triple 3/3 — RPE 9 cap' }),
+      pe(EXERCISES.squat,         { sets: 1, reps: '3', loadPercentage: 88, notes: 'First of three. The weight goes up each time.' }),
+      pe(EXERCISES.squat,         { sets: 1, reps: '3', loadPercentage: 90, notes: 'Second of three.' }),
+      pe(EXERCISES.squat,         { sets: 1, reps: '3', loadPercentage: 92, notes: 'Third of three. Stop at RPE 9.' }),
       pe(EXERCISES.deadlift,      { sets: 2, reps: '2', loadPercentage: 90 }),
       pe(EXERCISES.wideGripBench, { sets: 6, reps: '3', loadPercentage: 85 }),
     ],
@@ -222,9 +224,9 @@ const w5: ProgramDay[] = [
   {
     id: 'ch-w5-d1', name: 'Day 1 — Squat MR Test',
     exercises: [
-      pe(EXERCISES.squat,          { sets: 1, reps: 'MR', loadPercentage: 95, notes: 'AMRAP @ RPE 10. Project new 1RM from reps × multiplier (see docs).' }),
-      pe(EXERCISES.pausedDeadlift, { sets: 2, reps: '3',  loadPercentage: 80, notes: 'Light — save back for Thursday DL test' }),
-      pe(EXERCISES.wideGripBench,  { sets: 3, reps: '3',  loadPercentage: 80, notes: 'Easy bench — no PR attempts here' }),
+      pe(EXERCISES.squat,          { sets: 1, reps: 'MR', loadPercentage: 95, notes: 'Stop at RPE 10. Your reps set your new training max.' }),
+      pe(EXERCISES.pausedDeadlift, { sets: 2, reps: '3',  loadPercentage: 80, notes: 'Keep it light. Save your back for the deadlift test on day 3.' }),
+      pe(EXERCISES.wideGripBench,  { sets: 3, reps: '3',  loadPercentage: 80, notes: 'Keep it easy. No record attempts today.' }),
     ],
   },
   {
@@ -238,20 +240,20 @@ const w5: ProgramDay[] = [
   {
     id: 'ch-w5-d3', name: 'Day 3 — Deadlift MR Test',
     exercises: [
-      pe(EXERCISES.deadlift, { sets: 1, reps: 'MR', loadPercentage: 95, notes: 'AMRAP @ RPE 10. Project new 1RM from reps × multiplier.' }),
+      pe(EXERCISES.deadlift, { sets: 1, reps: 'MR', loadPercentage: 95, notes: 'Stop at RPE 10. Your reps set your new training max.' }),
     ],
   },
   {
     id: 'ch-w5-d4', name: 'Day 4 — Rest (optional light accessories)',
     exercises: [
-      pe(EXERCISES.ohcTricepsExt, { sets: 2, reps: '12', rpeTarget: 7, notes: 'Optional — skip if recovery is low' }),
-      pe(EXERCISES.lateralRaise,  { sets: 2, reps: '15', rpeTarget: 7, notes: 'Optional — skip if recovery is low' }),
+      pe(EXERCISES.ohcTricepsExt, { sets: 2, reps: '12', rpeTarget: 7, notes: 'Optional. Skip it if you still feel tired.' }),
+      pe(EXERCISES.lateralRaise,  { sets: 2, reps: '15', rpeTarget: 7, notes: 'Optional. Skip it if you still feel tired.' }),
     ],
   },
   {
     id: 'ch-w5-d5', name: 'Day 5 — Bench MR Test',
     exercises: [
-      pe(EXERCISES.bench, { sets: 1, reps: 'MR', loadPercentage: 96, notes: 'AMRAP @ RPE 10 (95-97.5%). Project new 1RM from reps × multiplier. No back-off, no accessories — preserve recovery for taper week.' }),
+      pe(EXERCISES.bench, { sets: 1, reps: 'MR', loadPercentage: 96, notes: 'Stop at RPE 10. Your reps set your new training max. Nothing else today, so you recover for week 6.' }),
     ],
   },
 ];
@@ -264,15 +266,15 @@ const w6: ProgramDay[] = [
   {
     id: 'ch-w6-d1', name: 'Day 1 — Squat + Bench Openers Practice',
     exercises: [
-      pe(EXERCISES.squat, { sets: 2, reps: '2', loadPercentage: 92, notes: 'Opener weight — must feel like RPE 7-8' }),
-      pe(EXERCISES.bench, { sets: 2, reps: '2', loadPercentage: 93, notes: 'Opener weight' }),
+      pe(EXERCISES.squat, { sets: 2, reps: '2', loadPercentage: 92, notes: 'Your opening weight for test day. It should feel like RPE 7 to 8.' }),
+      pe(EXERCISES.bench, { sets: 2, reps: '2', loadPercentage: 93, notes: 'Your opening weight for test day.' }),
     ],
   },
   {
     id: 'ch-w6-d2', name: 'Day 2 — DL Opener + Bench Singles',
     exercises: [
-      pe(EXERCISES.deadlift, { sets: 2, reps: '2', loadPercentage: 92, notes: 'Opener weight' }),
-      pe(EXERCISES.bench,    { sets: 3, reps: '1', loadPercentage: 86, notes: 'Speed work — bar moves crisp' }),
+      pe(EXERCISES.deadlift, { sets: 2, reps: '2', loadPercentage: 92, notes: 'Your opening weight for test day.' }),
+      pe(EXERCISES.bench,    { sets: 3, reps: '1', loadPercentage: 86, notes: 'Speed work. Move the bar fast.' }),
     ],
   },
   {
@@ -290,15 +292,15 @@ const w6: ProgramDay[] = [
   {
     id: 'ch-w6-d5', name: 'Day 5 — TEST DAY (3 attempts each lift)',
     exercises: [
-      pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 92,  notes: 'Opener (~RPE 7-8) — must be a guaranteed lift' }),
-      pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 97,  notes: '2nd attempt (~RPE 9)' }),
-      pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 100, rpeTarget: 10, notes: '3rd attempt — true 1RM' }),
-      pe(EXERCISES.bench,    { sets: 1, reps: '1', loadPercentage: 93,  notes: 'Opener (~RPE 7-8)' }),
-      pe(EXERCISES.bench,    { sets: 1, reps: '1', loadPercentage: 97,  notes: '2nd attempt (~RPE 9)' }),
-      pe(EXERCISES.bench,    { sets: 1, reps: '1', loadPercentage: 100, rpeTarget: 10, notes: '3rd attempt — true 1RM' }),
-      pe(EXERCISES.deadlift, { sets: 1, reps: '1', loadPercentage: 92,  notes: 'Opener (~RPE 7-8)' }),
-      pe(EXERCISES.deadlift, { sets: 1, reps: '1', loadPercentage: 97,  notes: '2nd attempt (~RPE 9)' }),
-      pe(EXERCISES.deadlift, { sets: 1, reps: '1', loadPercentage: 100, rpeTarget: 10, notes: '3rd attempt — true 1RM' }),
+      pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 92,  label: 'Opener', notes: 'Around RPE 7 to 8. Pick a weight you are sure of.' }),
+      pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 97,  label: 'Second attempt', notes: 'Around RPE 9.' }),
+      pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 100, rpeTarget: 10, label: 'Third attempt', notes: 'This is your new max.' }),
+      pe(EXERCISES.bench,    { sets: 1, reps: '1', loadPercentage: 93,  label: 'Opener', notes: 'Around RPE 7 to 8.' }),
+      pe(EXERCISES.bench,    { sets: 1, reps: '1', loadPercentage: 97,  label: 'Second attempt', notes: 'Around RPE 9.' }),
+      pe(EXERCISES.bench,    { sets: 1, reps: '1', loadPercentage: 100, rpeTarget: 10, label: 'Third attempt', notes: 'This is your new max.' }),
+      pe(EXERCISES.deadlift, { sets: 1, reps: '1', loadPercentage: 92,  label: 'Opener', notes: 'Around RPE 7 to 8.' }),
+      pe(EXERCISES.deadlift, { sets: 1, reps: '1', loadPercentage: 97,  label: 'Second attempt', notes: 'Around RPE 9.' }),
+      pe(EXERCISES.deadlift, { sets: 1, reps: '1', loadPercentage: 100, rpeTarget: 10, label: 'Third attempt', notes: 'This is your new max.' }),
     ],
   },
 ];

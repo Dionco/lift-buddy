@@ -200,7 +200,7 @@ export function accessoryProgressSignal(
  * Returns null for unparseable inputs (e.g. time-based "60s"). Tolerates both
  * ASCII hyphen and en-dash.
  */
-function parseRepRange(reps: string): { lower: number; upper: number } | null {
+export function parseRepRange(reps: string): { lower: number; upper: number } | null {
   const match = reps.match(/^(\d+)\s*[-–]\s*(\d+)|^(\d+)/);
   if (!match) return null;
   if (match[1] && match[2]) {

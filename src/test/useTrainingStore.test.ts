@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useTrainingStore, ExerciseLogInput } from '@/store/useTrainingStore';
+import { useTrainingStore, ExerciseLogInput, migrate } from '@/store/useTrainingStore';
+import { canditoHybridProgram } from '@/data/canditoHybridProgram';
 import { Exercise, ExerciseLog, SetLog } from '@/types/training';
 
 const squat: Exercise = {
@@ -74,6 +75,27 @@ describe('finishSession normalisation (ADR-0005 + ADR-0006)', () => {
 
     const saved = useTrainingStore.getState().sessions[0];
     expect(saved.exercises[0].sets).toHaveLength(1);
+  });
+});
+
+describe('finishSession with sets that were filled in but never rated', () => {
+  it('does not save them', () => {
+    const typed = { ...placeholder(100, 5) };
+    useTrainingStore.getState().startSession('Test', 'day-1', [{ exercise: squat, sets: [logged(100, 5), typed] }]);
+    useTrainingStore.getState().finishSession();
+    expect(useTrainingStore.getState().sessions[0].exercises[0].sets).toHaveLength(1);
+  });
+});
+
+describe('v10 migration', () => {
+  it('refreshes the program text and keeps the cursor', () => {
+    const old = {
+      program: { ...canditoHybridProgram, blocks: [], currentBlockIndex: 1, currentWeekIndex: 0, currentDayIndex: 3 },
+      sessions: [],
+    };
+    const { program } = migrate(old, 9);
+    expect(program.blocks).toBe(canditoHybridProgram.blocks);
+    expect([program.currentBlockIndex, program.currentWeekIndex, program.currentDayIndex]).toEqual([1, 0, 3]);
   });
 });
 

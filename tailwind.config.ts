@@ -15,8 +15,32 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        grotesk: ['"Schibsted Grotesk Variable"', 'system-ui', 'sans-serif'],
       },
+      // The redesign's type scale: eight sizes, in rem so larger-text settings work.
+      fontSize: {
+        t14: ['0.875rem', { lineHeight: '1.35' }],
+        t15: ['0.9375rem', { lineHeight: '1.4' }],
+        t17: ['1.0625rem', { lineHeight: '1.35' }],
+        t20: ['1.25rem', { lineHeight: '1.2', letterSpacing: '-0.015em', fontWeight: '650' }],
+        t24: ['1.5rem', { lineHeight: '1.2', letterSpacing: '-0.015em', fontWeight: '650' }],
+        t28: ['1.75rem', { lineHeight: '1.1', letterSpacing: '-0.015em', fontWeight: '650' }],
+        t36: ['2.25rem', { lineHeight: '1.06', letterSpacing: '-0.025em', fontWeight: '650' }],
+        t44: ['2.75rem', { lineHeight: '1.05', letterSpacing: '-0.025em', fontWeight: '650' }],
+      },
+      fontWeight: { strong: '650' },
       colors: {
+        // The redesign's colours. Solid clay = now, or a new best. Pale clay =
+        // recorded. Selected = ink. Clay is never used for destructive actions.
+        ink: { DEFAULT: '#191917', 2: '#3B3A36' },
+        soft: '#64625C',
+        faint: '#BDBBB5',
+        box: '#F1F0ED',
+        track: '#E9E8E4',
+        line: '#DFDDD7',
+        edge: '#8A877F',
+        clay: { DEFAULT: '#A3423A', pale: '#F2DEDA' },
+        gain: '#2F6B45',
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -73,6 +97,9 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        row: '14px',
+        box: '22px',
+        sheet: '34px',
       },
       keyframes: {
         "accordion-down": {

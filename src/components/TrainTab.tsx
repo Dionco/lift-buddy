@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { useTrainingStore } from '@/store/useTrainingStore';
+import { useTrainingStore, type ExerciseLogInput } from '@/store/useTrainingStore';
 import {
-  ExerciseLog,
   ProgramExercise,
   SetLog,
   TrainingMaxes,
@@ -13,7 +12,7 @@ import { calculatePrescribedWeight, programRequiresTrainingMaxes } from '@/lib/l
 
 interface TrainTabProps {
   onStartEmpty: () => void;
-  onStartToday: (exercises: ExerciseLog[], name: string, dayId: string) => void;
+  onStartToday: (exercises: ExerciseLogInput[], name: string, dayId: string) => void;
   onViewProgram: () => void;
   /** Open the Training Maxes editor blank — first-time setup path. */
   onSetupMaxes: () => void;
@@ -94,7 +93,7 @@ export function TrainTab({
       onSetupMaxes();
       return;
     }
-    const exercises: ExerciseLog[] = day.exercises.map((pe) => {
+    const exercises = day.exercises.map((pe, planIndex) => {
       const sets: SetLog[] = Array.from({ length: pe.prescription.sets }, (_, i) => ({
         id: `preset-${Date.now()}-${i}`,
         weight: 0,
@@ -105,7 +104,7 @@ export function TrainTab({
         timestamp: 0,
         completed: false,
       }));
-      return { exercise: pe.exercise, sets };
+      return { exercise: pe.exercise, sets, planIndex };
     });
     const name = `Week ${week.weekNumber} · ${day.name}`;
     onStartToday(exercises, name, day.id);

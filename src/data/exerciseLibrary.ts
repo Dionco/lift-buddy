@@ -158,7 +158,7 @@ export const EXERCISES: Record<string, Exercise> = {
   ghr: {
     id: 'ghr', name: 'Glute-Ham Raise',
     primaryMuscles: ['Hamstrings', 'Glutes'], secondaryMuscles: ['Calves'],
-    isMainLift: false, imageUrl: img('Glute_Ham_Raise/0.jpg'),
+    isMainLift: false, bodyweight: true, imageUrl: img('Glute_Ham_Raise/0.jpg'),
   },
   calfRaise: {
     id: 'calfraise', name: 'Calf Raise',
@@ -216,12 +216,12 @@ export const EXERCISES: Record<string, Exercise> = {
   dips: {
     id: 'dips', name: 'Dips',
     primaryMuscles: ['Triceps', 'Chest', 'Front Delts'],
-    isMainLift: false, imageUrl: img('Dips_-_Triceps_Version/0.jpg'),
+    isMainLift: false, bodyweight: true, imageUrl: img('Dips_-_Triceps_Version/0.jpg'),
   },
   pushUp: {
     id: 'pushUp', name: 'Push-Up',
     primaryMuscles: ['Chest', 'Front Delts', 'Triceps'], secondaryMuscles: ['Core'],
-    isMainLift: false, imageUrl: img('Pushups/0.jpg'),
+    isMainLift: false, bodyweight: true, imageUrl: img('Pushups/0.jpg'),
   },
   machineChestPress: {
     id: 'machineChestPress', name: 'Machine Chest Press',
@@ -313,12 +313,12 @@ export const EXERCISES: Record<string, Exercise> = {
   pullUp: {
     id: 'pullup', name: 'Pull-ups',
     primaryMuscles: ['Lats', 'Upper Back'], secondaryMuscles: ['Biceps', 'Rear Delts', 'Forearms'],
-    isMainLift: false, imageUrl: img('Pullups/0.jpg'),
+    isMainLift: false, bodyweight: true, imageUrl: img('Pullups/0.jpg'),
   },
   chinUp: {
     id: 'chinUp', name: 'Chin-Up',
     primaryMuscles: ['Lats', 'Biceps'], secondaryMuscles: ['Upper Back', 'Forearms'],
-    isMainLift: false, imageUrl: img('Chin-Up/0.jpg'),
+    isMainLift: false, bodyweight: true, imageUrl: img('Chin-Up/0.jpg'),
   },
   facePull: {
     id: 'facePull', name: 'Face Pull',
@@ -370,12 +370,12 @@ export const EXERCISES: Record<string, Exercise> = {
   plank: {
     id: 'plank', name: 'Plank',
     primaryMuscles: ['Core'],
-    isMainLift: false, imageUrl: img('Plank/0.jpg'),
+    isMainLift: false, bodyweight: true, imageUrl: img('Plank/0.jpg'),
   },
   abWheel: {
     id: 'abWheel', name: 'Ab Wheel',
     primaryMuscles: ['Core'],
-    isMainLift: false, imageUrl: img('Ab_Roller/0.jpg'),
+    isMainLift: false, bodyweight: true, imageUrl: img('Ab_Roller/0.jpg'),
   },
   cableCrunch: {
     id: 'cableCrunch', name: 'Cable Crunch',
@@ -385,7 +385,7 @@ export const EXERCISES: Record<string, Exercise> = {
   hangingLegRaise: {
     id: 'hangingLegRaise', name: 'Hanging Leg Raise',
     primaryMuscles: ['Core'], secondaryMuscles: ['Forearms'],
-    isMainLift: false, imageUrl: img('Hanging_Leg_Raise/0.jpg'),
+    isMainLift: false, bodyweight: true, imageUrl: img('Hanging_Leg_Raise/0.jpg'),
   },
   pallofPress: {
     id: 'pallofPress', name: 'Pallof Press',

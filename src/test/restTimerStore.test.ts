@@ -32,6 +32,18 @@ describe('rest timer store slice', () => {
     expect(useTrainingStore.getState().restEndsAt).toBe(Date.now());
   });
 
+  it('adjustRest() moves the end, never to before now, and does nothing without a rest', () => {
+    const { startRest, adjustRest, endRest } = useTrainingStore.getState();
+    startRest(60);
+    adjustRest(15);
+    expect(useTrainingStore.getState().restEndsAt).toBe(Date.now() + 75_000);
+    adjustRest(-600);
+    expect(useTrainingStore.getState().restEndsAt).toBe(Date.now());
+    endRest();
+    adjustRest(15);
+    expect(useTrainingStore.getState().restEndsAt).toBeNull();
+  });
+
   it('repeated startRest overwrites the previous restEndsAt', () => {
     useTrainingStore.getState().startRest(60);
     const first = useTrainingStore.getState().restEndsAt;

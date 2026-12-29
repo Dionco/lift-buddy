@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Session, Program, ExerciseLog, SetLog, ReadinessCheckIn, ProgramBlock, Exercise, MuscleGroup, TrainingMaxes } from '@/types/training';
+import { Session, Program, ExerciseLog, SetLog, ReadinessCheckIn, ProgramBlock, Exercise, MainLift, MuscleGroup, TrainingMaxes } from '@/types/training';
+import { loweredTrainingMax, trainingMaxKey } from '@/lib/loadCalc';
 import { computeNextCursor, NextCursorResult } from '@/lib/programCursor';
 import { EXERCISES } from '@/data/exerciseLibrary';
 import { canditoHybridProgram } from '@/data/canditoHybridProgram';
@@ -55,13 +56,19 @@ interface TrainingState {
    *  either index is out of range, or there is no active session. */
   reorderExercises: (fromIndex: number, toIndex: number) => void;
   addSetToExercise: (exerciseIndex: number) => void;
+  /** Grow or shrink an exercise to `count` sets. Logged sets are never removed. */
+  setSetCount: (exerciseIndex: number, count: number) => void;
+  /** Take 2.5% off the Training Max behind a max-rep set that fell short. */
+  lowerTrainingMax: (exerciseIndex: number, lift: MainLift) => void;
   finishSession: (note?: string) => void;
   cancelSession: () => void;
   /** Start a rest period; sets restEndsAt = Date.now() + durationSeconds * 1000.
    *  Idempotent — calling again overwrites the previous timestamp. */
   startRest: (durationSeconds: number) => void;
-  /** Clear restEndsAt to null. Called by the in-component tick effect at expiry,
-   *  or by the lifter tapping the rest pill mid-rest to skip the remainder. */
+  /** Move the end of the current rest by some seconds, never to before now. */
+  adjustRest: (deltaSeconds: number) => void;
+  /** Clear restEndsAt to null: the lifter skips the rest, or dismisses it once
+   *  it is over. A rest that ran out stays set until then (ADR-0014). */
   endRest: () => void;
   setTrainingMaxes: (maxes: TrainingMaxes) => void;
   setLoadingIncrement: (increment: number) => void;
@@ -289,6 +296,20 @@ export function migrate(persistedState: unknown, version: number): TrainingState
     if (s.restEndsAt === undefined) s.restEndsAt = null;
     delete s.restTimerDuration;
   }
+  if (version < 10) {
+    // v10: the program itself is persisted, so new fields and rewritten notes in
+    // the template only reach existing lifters if we copy them in. The lifter
+    // can't edit the program; only the cursor is theirs.
+    const p = state.program as Program | undefined;
+    if (p?.id === canditoHybridProgram.id) {
+      state.program = {
+        ...canditoHybridProgram,
+        currentBlockIndex: p.currentBlockIndex,
+        currentWeekIndex: p.currentWeekIndex,
+        currentDayIndex: p.currentDayIndex,
+      };
+    }
+  }
   return state as TrainingState;
 }
 
@@ -418,17 +439,45 @@ export const useTrainingStore = create<TrainingState>()(
         set({ activeSession: { ...activeSession, exercises } });
       },
 
+      setSetCount: (exerciseIndex, count) => {
+        const { activeSession } = get();
+        const log = activeSession?.exercises[exerciseIndex];
+        if (!log) return;
+        const lastLogged = log.sets.map((s) => s.completed).lastIndexOf(true);
+        const sets = log.sets.slice(0, Math.max(count, lastLogged + 1));
+        const stamp = Date.now();
+        for (let i = sets.length; i < count; i++) {
+          sets.push({ id: `set-${stamp}-${i}`, weight: 0, reps: 0, rpe: 0, timestamp: 0, completed: false });
+        }
+        const exercises = activeSession.exercises.map((e, i) => (i === exerciseIndex ? { ...log, sets } : e));
+        set({ activeSession: { ...activeSession, exercises } });
+      },
+
+      lowerTrainingMax: (exerciseIndex, lift) => {
+        const { activeSession, trainingMaxes } = get();
+        const log = activeSession?.exercises[exerciseIndex];
+        if (!log || !trainingMaxes || log.maxLowered) return;
+        const key = trainingMaxKey(lift);
+        set({
+          trainingMaxes: { ...trainingMaxes, [key]: loweredTrainingMax(trainingMaxes[key]) },
+          activeSession: {
+            ...activeSession,
+            exercises: activeSession.exercises.map((e, i) =>
+              i === exerciseIndex ? { ...log, maxLowered: true } : e,
+            ),
+          },
+        });
+      },
+
       finishSession: (note) => {
         const { activeSession, sessions } = get();
         if (!activeSession) return;
-        // Normalise per ADR-0005 + ADR-0006: drop placeholder sets the lifter
-        // never logged, then drop any ExerciseLog whose sets[] is now empty so
+        // Normalise per ADR-0005 + ADR-0006: keep only the sets the lifter
+        // logged (a set with a weight typed in but no RPE is still a plan), then drop any ExerciseLog whose sets[] is now empty so
         // the Day-vs-Session diff catches it as Prescribed-but-Skipped.
         const cleanedExercises: ExerciseLog[] = [];
         for (const log of activeSession.exercises) {
-          const realSets = log.sets.filter(
-            (s) => !(s.completed === false && (s.weight === 0 || s.reps === 0)),
-          );
+          const realSets = log.sets.filter((s) => s.completed);
           if (realSets.length === 0) continue;
           cleanedExercises.push({ ...log, sets: realSets });
         }
@@ -449,6 +498,12 @@ export const useTrainingStore = create<TrainingState>()(
 
       startRest: (durationSeconds) =>
         set({ restEndsAt: Date.now() + durationSeconds * 1000 }),
+
+      adjustRest: (deltaSeconds) => {
+        const { restEndsAt } = get();
+        if (restEndsAt === null) return;
+        set({ restEndsAt: Math.max(Date.now(), restEndsAt + deltaSeconds * 1000) });
+      },
 
       endRest: () => set({ restEndsAt: null }),
 
@@ -502,7 +557,7 @@ export const useTrainingStore = create<TrainingState>()(
     }),
     {
       name: 'training-store',
-      version: 9,
+      version: 10,
       migrate: (persistedState, version) => migrate(persistedState, version),
     }
   )
