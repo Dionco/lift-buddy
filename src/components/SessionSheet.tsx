@@ -1,11 +1,17 @@
 import { countsForEstimate, e1rm, topSet } from '@/lib/e1rm';
-import { HistSession } from '@/lib/historyModel';
-import { formatKg, usesBarbell } from '@/lib/workoutPlan';
+import { HistSession, isClearBest } from '@/lib/historyModel';
+import { formatKg, platesPerSide, usesBarbell } from '@/lib/workoutPlan';
+import { useTrainingStore } from '@/store/useTrainingStore';
 import { BottomSheet } from './kit';
+import { LoadedBar } from './LoadedBar';
+import { ShareBest } from './ShareBest';
 
 /** A finished session, set by set. */
 export function SessionSheet({ item, onClose }: { item: HistSession; onClose: () => void }) {
-  const { session, stats, title, prs } = item;
+  const { session, stats, title, prs, mainLifts } = item;
+  const showBuddy = useTrainingStore((s) => s.showBuddy);
+  // As on Session done: one bar gets the buddy.
+  const clearBests = mainLifts.filter((lift) => isClearBest(lift) && platesPerSide(lift.top.weight)).map((lift) => lift.top);
   const start = new Date(session.startTime);
   const { readiness } = session;
   return (
@@ -29,12 +35,28 @@ export function SessionSheet({ item, onClose }: { item: HistSession; onClose: ()
           );
           return (
             <section key={log.id} className="rounded-box bg-box px-4 pb-2 pt-3">
-              <h3 className="text-t17 font-strong">{log.exercise.name}</h3>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-t17 font-strong">{log.exercise.name}</h3>
+                {isBest && (
+                  <ShareBest
+                    lift={log.exercise.name}
+                    weight={top.weight}
+                    reps={top.reps}
+                    withBuddy={showBuddy && clearBests.includes(top)}
+                    className="-mr-1.5 !bg-white"
+                  />
+                )}
+              </div>
               {top && countsForEstimate(top) && usesBarbell(log.exercise) && (
                 <p className="text-t15 text-soft">
                   Estimated max <strong className="font-strong text-ink">{Math.round(e1rm(top.weight, top.reps, top.rpe))} kg</strong>
                   {isBest && <span className="font-strong text-clay">, new best</span>}
                 </p>
+              )}
+              {isBest && (
+                <div className="-mx-4 overflow-hidden px-5">
+                  <LoadedBar weight={top.weight} isBest withBuddy={showBuddy && top === clearBests[0]} still />
+                </div>
               )}
               <ol className="mt-1">
                 {sets.map((set, i) => (

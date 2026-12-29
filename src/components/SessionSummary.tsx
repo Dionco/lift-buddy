@@ -14,7 +14,9 @@ import { sessionStats } from '@/lib/sessionStats';
 import { dayTitle, formatKg, platesPerSide } from '@/lib/workoutPlan';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { BottomSheet, Pill, Section } from './kit';
+import { Bumper } from './Bumper';
 import { LoadedBar } from './LoadedBar';
+import { ShareBest } from './ShareBest';
 
 const MAXES = [
   { key: 'squat', name: 'Squat' },
@@ -37,7 +39,8 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
     program, sessions, trainingMaxes, loadingIncrement, showBuddy,
     finishSession, setSessionNote, setProgramCursor, restartProgram,
   } = useTrainingStore();
-  const [blockDone, setBlockDone] = useState(false);
+  /** Whether the sheet at the end of a block is open. Null until it has been. */
+  const [blockDone, setBlockDone] = useState<boolean | null>(null);
 
   const stats = sessionStats(session);
   const place = useMemo(
@@ -104,7 +107,7 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
         {stats.durationMinutes === 1 ? 'minute' : 'minutes'}
       </p>
 
-      {lifts.map((item) => <LiftReview key={item.exercise.id} item={item} withBuddy={item === buddyLift} />)}
+      {lifts.map((item) => <LiftReview key={item.exercise.id} item={item} withBuddy={item === buddyLift && !blockDone} still={blockDone !== null} />)}
 
       {others.length > 0 && (
         <Section title={lifts.length > 0 ? 'Other exercises' : 'What you did'} className="mt-10">
@@ -116,7 +119,7 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
 
       {next?.programComplete && Object.keys(newMaxes).length > 0 && (
         <Section title="Your new training maxes" className="mt-10">
-          <ul className="mt-0.5">
+          <ul className="mt-0.5 [container-type:inline-size]">
             {MAXES.map(({ key, name }) => {
               const max = newMaxes[key];
               const before = trainingMaxes?.[key];
@@ -128,7 +131,10 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
                       <span className="block text-t15 text-soft">{before === max ? 'Same as before' : `Was ${formatKg(before)} kg`}</span>
                     )}
                   </span>
-                  <span className="whitespace-nowrap text-t24">
+                  {showBuddy && max > before! && (
+                    <svg aria-hidden="true" viewBox="-34 -34 68 68" className="buddy-still ml-auto size-11 shrink-0 [@container(max-width:14.25rem)]:hidden"><Bumper /></svg>
+                  )}
+                  <span className="min-w-[5.5rem] whitespace-nowrap text-right text-t24">
                     {formatKg(max)}<span className="text-t15 font-normal tracking-normal text-soft"> kg</span>
                   </span>
                 </li>
@@ -171,7 +177,7 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
       </div>
 
       {blockDone && place && (
-        <BottomSheet title={`${place.block.name} is done`} onClose={() => setBlockDone(false)}>
+        <BottomSheet withBuddy={showBuddy} title={`${place.block.name} is done`} onClose={() => setBlockDone(false)}>
           <p className="mx-1.5 mb-3 mt-1 text-t17 !leading-normal text-ink-2">What do you want to do next?</p>
           <div className="flex flex-col gap-2">
             <Pill onClick={() => chooseBlock('advance')}>
@@ -191,17 +197,23 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
 }
 
 /** A main lift: its top set as the bar that was loaded, and the rest in two lines. */
-function LiftReview({ item: { exercise, sets, lift, different }, withBuddy }: { item: ReviewExercise; withBuddy: boolean }) {
-  const { top, max, isBest, compare } = lift!;
+function LiftReview({ item: { exercise, sets, lift, different }, withBuddy, still }: { item: ReviewExercise; withBuddy: boolean; still: boolean }) {
+  const { top, max, isBest, clearBest, compare } = lift!;
+  const showBuddy = useTrainingStore((s) => s.showBuddy);
   const onlyTopSet = sets.length === 1 && !sets[0].includes(',');
   return (
     <section className="mt-9">
-      <h2 className={`text-t20 ${isBest ? 'text-clay' : ''}`}>{exercise.name}{isBest && ', new best'}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={`text-t20 ${isBest ? 'text-clay' : ''}`}>{exercise.name}{isBest && ', new best'}</h2>
+        {isBest && (
+          <ShareBest lift={exercise.name} weight={top.weight} reps={top.reps} withBuddy={showBuddy && clearBest} className="-my-2" />
+        )}
+      </div>
       <p className="mt-0.5 text-t44">
         {formatKg(top.weight)}
         <span className="text-t15 font-normal tracking-normal text-soft"> kg</span> × {top.reps}
       </p>
-      <LoadedBar weight={top.weight} isBest={isBest} withBuddy={withBuddy} />
+      <LoadedBar weight={top.weight} isBest={isBest} withBuddy={withBuddy} still={still} />
       {max && (
         <p className="text-t15 text-soft">
           <span className="text-ink">Estimated max <strong className="font-strong">{max} kg</strong></span>

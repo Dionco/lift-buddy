@@ -1,4 +1,5 @@
 import { Session } from '@/types/training';
+import { shareFile } from '@/lib/shareFile';
 import { migrate, useTrainingStore } from '@/store/useTrainingStore';
 
 /** Hand the lifter a file with everything in the store: the share sheet on a
@@ -11,18 +12,7 @@ export async function exportBackup() {
   const file = new File([json], `lift-buddy-${new Date().toISOString().slice(0, 10)}.json`, {
     type: 'application/json',
   });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return;
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') return; // closed the share sheet
-    }
-  }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = file.name;
-  link.click();
+  await shareFile(file);
 }
 
 /** Read a backup file, upgraded to the current version. Throws if it isn't one. */

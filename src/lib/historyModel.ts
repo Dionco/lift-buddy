@@ -1,5 +1,6 @@
 import { Exercise, SetLog, Session } from '@/types/training';
 import { countsForEstimate, e1rm, topSet } from '@/lib/e1rm';
+import { NOISE_KG } from '@/lib/liftTrend';
 import { repRangeBucket } from '@/lib/progressSignal';
 import { sessionStats, SessionStats } from '@/lib/sessionStats';
 
@@ -9,6 +10,11 @@ export interface MainLiftEntry {
   e1rm: number;
   /** The best e1RM before this Session, or null when there was none. */
   bestBefore: number | null;
+}
+
+/** A new best by more than noise. The buddy only comes out for this one (ADR-0008). */
+export function isClearBest({ top, e1rm, bestBefore }: MainLiftEntry): boolean {
+  return countsForEstimate(top) && bestBefore !== null && e1rm - bestBefore >= NOISE_KG;
 }
 
 export interface HistSession {

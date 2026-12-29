@@ -1,7 +1,9 @@
 import { ButtonHTMLAttributes, ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { useTrainingStore } from '@/store/useTrainingStore';
 import { Program } from '@/types/training';
+import { Buddy } from './Buddy';
 
 /** The few shared pieces of the redesign. Tokens live in tailwind.config.ts. */
 
@@ -94,8 +96,10 @@ export function Section({ title, aside, children, className = 'mt-7' }: SectionP
   );
 }
 
-/** Where the lifter is in the program: a bar per week, a name per block. */
+/** Where the lifter is in the program: a bar per week, a name per block. The buddy stands on this
+ *  week, unless it is already on the bar of a running workout. */
 export function WeekBar({ program }: { program: Program }) {
+  const showBuddy = useTrainingStore((s) => s.showBuddy && !s.activeSession);
   const weeks = program.blocks.flatMap((block, b) => block.weeks.map((week, w) => ({ block, week, b, w })));
   const now = weeks.findIndex(({ b, w }) => b === program.currentBlockIndex && w === program.currentWeekIndex);
   if (now === -1) return null;
@@ -103,11 +107,15 @@ export function WeekBar({ program }: { program: Program }) {
     <div
       role="img"
       aria-label={`Week ${weeks[now].week.weekNumber} of ${weeks.length}, ${weeks[now].block.name}`}
-      className="mt-4"
+      className={`buddy-still [container-type:inline-size] ${showBuddy ? 'mt-12' : 'mt-4'}`}
     >
       <div className="flex gap-1.5">
         {weeks.map(({ week }, i) => (
-          <span key={week.id} className={`h-2 flex-1 rounded ${i < now ? 'bg-ink' : i === now ? 'bg-clay' : 'bg-track'}`} />
+          <span key={week.id} className={`relative h-2 flex-1 rounded ${i < now ? 'bg-ink' : i === now ? 'bg-clay' : 'bg-track'}`}>
+            {i === now && showBuddy && (
+              <Buddy pose="best" className="absolute bottom-full left-1/2 size-[42px] -translate-x-1/2 translate-y-[4%]" />
+            )}
+          </span>
         ))}
       </div>
       <div className="mt-[7px] flex gap-1.5 text-t14 max-[359px]:text-[0.8125rem]">
@@ -115,7 +123,7 @@ export function WeekBar({ program }: { program: Program }) {
           const first = block.weeks[0]?.weekNumber;
           const last = block.weeks[block.weeks.length - 1]?.weekNumber;
           return (
-            <span key={block.id} style={{ flex: block.weeks.length }}>
+            <span key={block.id} style={{ flex: block.weeks.length }} className="hyphens-auto break-words [@container(max-width:16rem)]:min-w-0">
               <span className={`block ${i === program.currentBlockIndex ? 'font-strong' : 'text-soft'}`}>{block.name}</span>
               <span className="text-soft">{first === last ? `Week ${first}` : `Weeks ${first} and ${last}`}</span>
             </span>
@@ -147,38 +155,45 @@ interface BottomSheetProps {
   aside?: ReactNode;
   /** A tap next to the sheet doesn't close it. For sheets with typed-in values. */
   sticky?: boolean;
+  /** The buddy looks over the edge. */
+  withBuddy?: boolean;
   children: ReactNode;
 }
 
 /** Sheet from the bottom of the screen. Mount it to open it. */
-export function BottomSheet({ title, onClose, closeLabel = 'Close', aside, sticky, children }: BottomSheetProps) {
+export function BottomSheet({ title, onClose, closeLabel = 'Close', aside, sticky, withBuddy, children }: BottomSheetProps) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[70] bg-[rgba(20,22,20,.42)] animate-in fade-in-0 motion-reduce:animate-none" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          onInteractOutside={sticky ? (e) => e.preventDefault() : undefined}
-          // Focus the sheet itself: the first control is the close button, and a
-          // focus ring there on every open is noise.
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            (e.currentTarget as HTMLElement).focus();
-          }}
-          className="fixed inset-x-0 bottom-0 z-[71] mx-auto max-h-[92dvh] max-w-[480px] overflow-y-auto overscroll-contain rounded-t-sheet bg-white px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-3.5 font-grotesk text-ink antialiased outline-none duration-200 animate-in slide-in-from-bottom motion-reduce:animate-none"
-        >
-          <div className="flex items-center pl-1.5">
-            <Dialog.Title className="min-w-0 flex-1 text-t24">{title}</Dialog.Title>
-            {aside}
-            <Dialog.Close
-              aria-label={closeLabel}
-              className="-mr-1 grid size-11 shrink-0 place-items-center rounded-full"
-            >
-              <X size={24} strokeWidth={2.2} />
-            </Dialog.Close>
-          </div>
-          {children}
-        </Dialog.Content>
+        <div className="fixed inset-x-0 bottom-0 z-[71] mx-auto max-w-[480px] duration-200 animate-in slide-in-from-bottom motion-reduce:animate-none">
+          {withBuddy && (
+            <Buddy pose="idle" className="buddy-peek absolute bottom-full right-[52px] size-[150px] translate-y-[17%]" />
+          )}
+          <Dialog.Content
+            aria-describedby={undefined}
+            onInteractOutside={sticky ? (e) => e.preventDefault() : undefined}
+            // Focus the sheet itself: the first control is the close button, and a
+            // focus ring there on every open is noise.
+            onOpenAutoFocus={(e) => {
+              e.preventDefault();
+              (e.currentTarget as HTMLElement).focus();
+            }}
+            className="relative max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-sheet bg-white px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-3.5 font-grotesk text-ink antialiased outline-none"
+          >
+            <div className="flex items-center pl-1.5">
+              <Dialog.Title className="min-w-0 flex-1 text-t24">{title}</Dialog.Title>
+              {aside}
+              <Dialog.Close
+                aria-label={closeLabel}
+                className="-mr-1 grid size-11 shrink-0 place-items-center rounded-full"
+              >
+                <X size={24} strokeWidth={2.2} />
+              </Dialog.Close>
+            </div>
+            {children}
+          </Dialog.Content>
+        </div>
       </Dialog.Portal>
     </Dialog.Root>
   );

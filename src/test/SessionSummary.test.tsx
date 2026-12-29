@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SessionSummary } from '@/components/SessionSummary';
 import { canditoHybridProgram } from '@/data/canditoHybridProgram';
 import { EXERCISES } from '@/data/exerciseLibrary';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { ExerciseLog, Session } from '@/types/training';
+import { shareBest } from '@/lib/shareBest';
+
+// The picture itself needs a real browser: jsdom has no canvas.
+vi.mock('@/lib/shareBest', () => ({ shareBest: vi.fn() }));
 
 const store = () => useTrainingStore.getState();
 const cursor = () => {
@@ -100,6 +104,46 @@ describe('SessionSummary', () => {
       finish(null, [single(EXERCISES.squat, 142.5), single(EXERCISES.bench, 100)]);
       expect(screen.getByRole('heading', { name: 'Squat, new best' })).toBeInTheDocument();
       expect(buddies()).toBe(0);
+    });
+
+    it('is in every picture of a clear new best, also when another lift has it on the page', async () => {
+      before(single(EXERCISES.squat, 140), single(EXERCISES.bench, 105), single(EXERCISES.deadlift, 180));
+      finish(null, [single(EXERCISES.squat, 150), single(EXERCISES.bench, 110), single(EXERCISES.deadlift, 180)]);
+      expect(screen.getAllByRole('button', { name: /^Share/ })).toHaveLength(2);
+      let inPicture: number | undefined;
+      vi.mocked(shareBest).mockImplementationOnce(async (bar) => { inPicture = bar.querySelectorAll('.buddy, .bumper').length; });
+      tap('Share your new best, Bench Press');
+      expect(shareBest).toHaveBeenCalledWith(expect.anything(), { lift: 'Bench Press', weight: 110, reps: 1 });
+      expect(inPicture).toBe(2);
+      await waitFor(() => expect(buddies()).toBe(1));
+    });
+
+    it('lets you try again when the picture fails', async () => {
+      before(single(EXERCISES.bench, 105));
+      finish(null, [single(EXERCISES.bench, 110)]);
+      vi.mocked(shareBest).mockRejectedValueOnce(new Error('no picture'));
+      tap(/^Share/);
+      expect(await screen.findByText('Try again')).toBeEnabled();
+    });
+
+    it('looks over the sheet at the end of a block', () => {
+      before(single(EXERCISES.bench, 105));
+      finish([0, 1, 4], [single(EXERCISES.bench, 110)]);
+      expect(document.querySelectorAll('[aria-label^="Plates"] .buddy')).toHaveLength(1);
+      tap('Save session');
+      // It has left the bar: there is one buddy at a time.
+      expect(document.querySelectorAll('[aria-label^="Plates"] .buddy')).toHaveLength(0);
+      expect(buddies()).toBe(1);
+      tap('Close');
+      // Back on the bar, without coming up again.
+      expect(document.querySelectorAll('.buddy-still[aria-label^="Plates"] .buddy')).toHaveLength(1);
+    });
+
+    it('sends Bumper to each training max that went up, and only those', () => {
+      const last = canditoHybridProgram.blocks.length - 1;
+      finish([last, 1, 4], [single(EXERCISES.squat, 185, 10), single(EXERCISES.bench, 120, 10), single(EXERCISES.deadlift, 215, 10)]);
+      const withBumper = [...document.querySelectorAll('.bumper')].map((b) => b.closest('li')?.textContent);
+      expect(withBumper).toEqual(['SquatWas 180 kg185 kg']);
     });
 
     it('stays away when it is switched off', () => {

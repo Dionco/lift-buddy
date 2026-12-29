@@ -2,6 +2,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .bumper { animation: bumper-roll-in 1.1s ease-in-out; }
 }
+.buddy-still .bumper { animation: none; }
 @keyframes bumper-roll-in {
   from { transform: translateX(76px) rotate(128deg); animation-timing-function: ease-out; }
   55% { transform: translateX(-5px) rotate(-8.4deg); }

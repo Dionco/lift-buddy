@@ -9,7 +9,7 @@ import {
   TrainingMaxes,
 } from '@/types/training';
 import { countsForEstimate } from '@/lib/e1rm';
-import { buildHistoryModel } from '@/lib/historyModel';
+import { buildHistoryModel, isClearBest, MainLiftEntry } from '@/lib/historyModel';
 import { NOISE_KG } from '@/lib/liftTrend';
 import { DayLocation } from '@/lib/programCursor';
 import { backoffSets, buildSlots, dayLogs, formatKg, planText } from '@/lib/workoutPlan';
@@ -21,7 +21,7 @@ export interface ReviewLift {
   /** Null when the top set says nothing about a max. */
   max: string | null;
   isBest: boolean;
-  /** A new best by more than noise. The buddy only comes out for this one (ADR-0008). */
+  /** See `isClearBest`. */
   clearBest: boolean;
   /** "2 kg more than last time", "Old best 115 kg" */
   compare: string | null;
@@ -126,10 +126,11 @@ export function reviewSession(context: ReviewContext): ReviewExercise[] {
 }
 
 function reviewLift(
-  { top, e1rm, bestBefore }: { top: SetLog; e1rm: number; bestBefore: number | null },
+  entry: MainLiftEntry,
   isBest: boolean,
   delta: number | undefined,
 ): ReviewLift {
+  const { top, e1rm, bestBefore } = entry;
   if (!countsForEstimate(top)) return { top, max: null, isBest: false, clearBest: false, compare: null };
   // A single at RPE 10 isn't an estimate, so 182.5 stays 182.5.
   const max = top.reps === 1 && top.rpe === 10 ? formatKg(e1rm) : String(Math.round(e1rm));
@@ -143,7 +144,7 @@ function reviewLift(
         ? 'About the same as last time'
         : `${Math.round(Math.abs(delta))} kg ${delta > 0 ? 'more' : 'less'} than last time`;
   }
-  return { top, max, isBest, clearBest: isBest && e1rm - bestBefore! >= NOISE_KG, compare };
+  return { top, max, isBest, clearBest: isClearBest(entry), compare };
 }
 
 /** The same rule and next Day as the workout goes by, with today counted in. */
