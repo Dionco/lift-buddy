@@ -8,7 +8,7 @@ The head from the logo shows where the lifter is in their training. Its home is 
 | That rest follows a missed lift | The same height, eyes open, leaning towards the lifter |
 | The rest is over | Standing, for at most ten minutes |
 | Today is a rest day, or a Session ended today | Asleep |
-| The Session has a new best of 2 kg or more | Standing at the loaded bar on the Session Summary, with Bumper, the clay plate, on the floor next to it |
+| The Session has a new best of 2 kg or more | On the Session Summary it pushes the plates onto the bar one by one, jumps over them and stands next to them. Then Bumper, the clay plate, rolls in on the floor |
 | Anything else | Awake |
 
 It also turns up in a few other places. There it stands still, because nothing is happening at that moment. Only at the end of a block does it come up once. There is one buddy at a time: while a workout runs it is on the bar of that workout and not on the week bar, and when it looks over a sheet it has left the loaded bar behind it. The Guide is the exception, because it explains the four heights.

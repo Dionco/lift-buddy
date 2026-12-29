@@ -20,11 +20,6 @@
 
   .buddy[data-pose='off'] .buddy-body { animation: buddy-breathe 4.5s ease-in-out; }
 
-  /* Up from behind the bar, never past its end height: the bar's drawing would cut it off.
-     Then it sees Bumper, who stops after 1.1s. */
-  .buddy[data-pose='best'] .buddy-head { animation: buddy-rise .7s cubic-bezier(.3, 0, .3, 1); }
-  .buddy[data-pose='best'] .buddy-eyes { animation: buddy-glance .4s .7s ease-in-out backwards; }
-
   /* Comes up from behind a sheet, once that is open. */
   .buddy-peek { animation: buddy-peek .5s .3s cubic-bezier(.3, 1.4, .5, 1) backwards; }
 }
@@ -56,10 +51,4 @@
 }
 @keyframes buddy-wait { from { opacity: 0; } }
 @keyframes buddy-breathe { 45% { transform: scale(1.006, 1.07); } }
-@keyframes buddy-rise {
-  from { transform: translateY(-40px); }
-  50% { transform: translateY(-106px); }
-  72% { transform: translateY(-98px); }
-}
 @keyframes buddy-peek { from { transform: translateY(75%); } }
-@keyframes buddy-glance { from { transform: translate(0, 48px); } }

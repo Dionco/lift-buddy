@@ -38,7 +38,7 @@ export function ShareBest({ lift, weight, reps, withBuddy, className }: ShareBes
       </SmallButton>
       {state === 'busy' && (
         <span ref={bar} hidden>
-          <LoadedBar weight={weight} isBest withBuddy={withBuddy} />
+          <LoadedBar weight={weight} isBest withBuddy={withBuddy} still />
         </span>
       )}
     </>
