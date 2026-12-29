@@ -173,6 +173,8 @@ it('opens a past session from History, and filters on new bests', () => {
   tap('History');
   fireEvent.click(screen.getByText('Squat two'));
   expect(dialog()).toBe('Squat two');
+  // The bar as it was loaded that day, with the buddy on it.
+  expect(screen.getByRole('img', { name: 'Plates on each side: 25, 25, 10, 2.5 kg' }).querySelectorAll('.buddy')).toHaveLength(1);
   tap('Close');
   tap('Filter');
   tap('Only new bests');
@@ -211,14 +213,26 @@ it('shows the rest on the buddy: higher as time passes, and up when it is over',
   expect(buddy().dataset.pose).toBe('go');
 });
 
+it('stands on this week, and on the bar of a running workout instead', () => {
+  const visible = () => [...document.querySelectorAll('.buddy')].filter((b) => !b.closest('.invisible')).map((b) => (b.closest('[aria-label^="Week"]') ? 'week' : 'workout'));
+  render(<Index />);
+  tap('Progress');
+  expect(visible()).toEqual(['week']);
+  act(() => useTrainingStore.setState({ activeSession: { id: 'now', startTime: Date.now(), exercises: [] } }));
+  tap('Minimise session');
+  expect(visible()).toEqual(['workout']);
+});
+
 it('hides the buddy everywhere when it is switched off', () => {
   const buddies = () => document.querySelectorAll('.buddy').length;
   render(<Index />);
   expect(buddies()).toBe(1);
   tap('History');
   tap('Off');
-  tap('Train');
-  expect(buddies()).toBe(0);
+  for (const tab of ['Progress', 'Guide', 'Train']) {
+    tap(tab);
+    expect(buddies(), tab).toBe(0);
+  }
   act(() => useTrainingStore.setState({ activeSession: { id: 'now', startTime: Date.now(), exercises: [] }, restEndsAt: Date.now() + 60_000 }));
   expect(buttons('Skip')).toHaveLength(1);
   expect(buddies()).toBe(0);

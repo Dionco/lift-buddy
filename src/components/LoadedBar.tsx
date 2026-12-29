@@ -13,8 +13,9 @@ const FIRST_PLATE = 112;
  * One end of the bar as it was loaded, from edge to edge of the page. Pale is
  * recorded, solid is a new best. Nothing when the weight can't be loaded exactly.
  * `withBuddy` puts the buddy on it, and Bumper on the floor if the plates leave room.
+ * `still` leaves out their entrance, when that is over.
  */
-export function LoadedBar({ weight, isBest, withBuddy }: { weight: number; isBest: boolean; withBuddy: boolean }) {
+export function LoadedBar({ weight, isBest, withBuddy, still }: { weight: number; isBest: boolean; withBuddy: boolean; still?: boolean }) {
   const plates = platesPerSide(weight);
   if (!plates) return null;
   let end = FIRST_PLATE;
@@ -30,7 +31,7 @@ export function LoadedBar({ weight, isBest, withBuddy }: { weight: number; isBes
       role="img"
       aria-label={`Plates on each side: ${plates.join(', ')} kg`}
       viewBox={`0 0 ${Math.max(393, sleeveEnd + 8)} 176`}
-      className="-mx-5 my-3 block w-[calc(100%+40px)] max-w-none"
+      className={`-mx-5 my-3 block w-[calc(100%+40px)] max-w-none ${still ? 'buddy-still' : ''}`}
     >
       <g className="fill-faint">
         <rect y={MIDDLE - 5} width="100" height="10" />

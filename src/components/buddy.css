@@ -24,10 +24,17 @@
      Then it sees Bumper, who stops after 1.1s. */
   .buddy[data-pose='best'] .buddy-head { animation: buddy-rise .7s cubic-bezier(.3, 0, .3, 1); }
   .buddy[data-pose='best'] .buddy-eyes { animation: buddy-glance .4s .7s ease-in-out backwards; }
+
+  /* Comes up from behind a sheet, once that is open. */
+  .buddy-peek { animation: buddy-peek .5s .3s cubic-bezier(.3, 1.4, .5, 1) backwards; }
 }
 
-/* A minimised workout stays on the page, and would go on blinking there. */
-.invisible .buddy * { animation: none !important; transition: none !important; }
+/* A minimised workout stays on the page, and would go on blinking there. `buddy-still` is for
+   places that show where the lifter is, or was: nothing happens there, so nothing moves. */
+:is(.invisible, .buddy-still) .buddy * { animation: none !important; transition: none !important; }
+
+/* No room above the sheet, such as on a phone on its side. */
+@media (max-height: 30rem) { .buddy-peek { display: none; } }
 
 @keyframes buddy-blink { 45% { transform: scaleY(.2); } 46.5% { transform: none; } }
 @keyframes buddy-open { from { transform: scaleY(.2); } }
@@ -54,4 +61,5 @@
   50% { transform: translateY(-106px); }
   72% { transform: translateY(-98px); }
 }
+@keyframes buddy-peek { from { transform: translateY(75%); } }
 @keyframes buddy-glance { from { transform: translate(0, 48px); } }

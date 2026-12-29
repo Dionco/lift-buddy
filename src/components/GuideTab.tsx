@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
 import { CANDITO_REP_MULTIPLIERS } from '@/lib/canditoMultipliers';
+import { useTrainingStore } from '@/store/useTrainingStore';
+import { Buddy } from './Buddy';
 import { Page } from './kit';
 
 /** What the app is for and what a lifter needs to know, in plain words.
@@ -95,6 +97,29 @@ function RepsLeft({ left }: { left: number }) {
   );
 }
 
+/** What the head on the rest bar means. */
+function BuddyDuringRest() {
+  const showBuddy = useTrainingStore((s) => s.showBuddy);
+  if (!showBuddy) return null;
+  return (
+    <>
+      <P>The head on the black bar comes up as your rest runs out.</P>
+      <div className="buddy-still -mx-2.5 mt-14 flex min-h-[52px] items-center rounded-full bg-ink px-3 text-center text-t15 font-strong text-white">
+        {([['Start', 0], ['Halfway', 0.5], ['Nearly', 0.92], ['Go', 1]] as const).map(([text, progress]) => (
+          <span key={text} className="relative flex min-h-[52px] flex-1 items-center justify-center self-stretch">
+            {text}
+            <Buddy
+              pose={progress < 1 ? 'rest' : 'go'}
+              progress={progress}
+              className="absolute bottom-full left-1/2 size-[56px] -translate-x-1/2 translate-y-[11%]"
+            />
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
 const CHAPTERS: { id: string; title: string; body: ReactNode }[] = [
   {
     id: 'use',
@@ -179,6 +204,7 @@ const CHAPTERS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <P>Heavy sets need long rests. The timer starts by itself, and you can change or skip it.</P>
+        <BuddyDuringRest />
         <Table
           head={['Reps in the set', 'Rest']}
           columns="164px 1fr"

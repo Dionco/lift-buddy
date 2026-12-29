@@ -122,7 +122,7 @@ The standard accessory progress rule: pick a rep range (e.g. 8–12). Each sessi
 A new all-time-high top-set **e1RM** for a Main Lift (any rep range), from a set that counts for an estimate. Called "new best" in the app. Celebratory; surfaced in the Session Summary and in History. Independent of the **Progress Signal** — a PR is a moment, the slope is a trend. Rep-range caveats apply (a 10-rep PR and a 3-rep PR are different milestones).
 
 **Buddy**:
-The head from the logo, on the right end of the black button. It shows training state: how much of the rest has passed, a missed lift, trained today. Never **Readiness**, absence or a **Fatigue Signal** (ADR-0015). **Bumper** is the clay plate that joins it on the Session Summary for a new best of 2 kg or more.
+The head from the logo, on the right end of the black button. It shows training state: how much of the rest has passed, a missed lift, trained today. It also stands on this week in the week bar, and in a few other places that ADR-0015 lists. Never **Readiness**, absence or a **Fatigue Signal** (ADR-0015). **Bumper** is the clay plate that joins it at the loaded bar for a new best of 2 kg or more, and stands next to a new training max that went up.
 _Avoid_: mascot, Kilroy (the name used while designing it)
 
 **Volume**:
