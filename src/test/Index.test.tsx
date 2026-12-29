@@ -165,11 +165,15 @@ describe('the plan', () => {
       exercises: [{ id: `l${id}`, exercise: EXERCISES.closeGripBench, sets }],
     };
   };
+  const list = () => {
+    tap('Plan');
+    tap('List');
+  };
   const row = (title: string, n = 0) => screen.getAllByText(title)[n].closest('button')!;
 
   it('starts at this week, with the weights, and has the earlier weeks closed below it', () => {
     render(<Index />);
-    tap('Plan');
+    list();
     const weeks = [...document.querySelectorAll('button[aria-expanded]')];
     expect(weeks.map((b) => [b.textContent!.match(/^Week \d/)![0], b.getAttribute('aria-expanded')])).toEqual([
       ['Week 2', 'true'], ['Week 3', 'true'], ['Week 4', 'false'], ['Week 5', 'false'], ['Week 6', 'false'], ['Week 1', 'false'],
@@ -180,7 +184,7 @@ describe('the plan', () => {
   it('ticks only the days you did, and shows what you did on them', () => {
     useTrainingStore.setState({ sessions: [did(1, 3)] });
     render(<Index />);
-    tap('Plan');
+    list();
     expect(screen.getAllByRole('img', { name: 'Done' })).toHaveLength(1);
     expect(row('Max-rep squat + max-rep deadlift')).toHaveTextContent('Not done');
     fireEvent.click(row('Close-grip bench'));
@@ -196,13 +200,13 @@ describe('the plan', () => {
     tomorrow.setDate(tomorrow.getDate() + 1);
     const name = tomorrow.toLocaleDateString('en-GB', { weekday: 'long' });
     expect(screen.getByText(`Week 2, day 5 of 5, planned for ${name}`)).toBeInTheDocument();
-    tap('Plan');
+    list();
     expect(screen.queryByText('Today')).toBeNull();
   });
 
   it('does another workout next only after a second question', () => {
     render(<Index />);
-    tap('Plan');
+    list();
     fireEvent.click(row('Close-grip bench'));
     tap('Do this workout next');
     expect(dialog()).toBe('Do this workout next?');
@@ -218,7 +222,7 @@ describe('the plan', () => {
   it('shows the heaviest set of each lift per week', () => {
     render(<Index />);
     tap('Plan');
-    tap('By lift');
+    tap('Lifts');
     const cells = [...document.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent));
     expect(cells[1]).toEqual(['2Now', '145max reps', '110× 1', '175max reps']);
     expect(cells[5]).toEqual(['6', '180× 1', '120× 1', '220× 1']);
@@ -232,6 +236,63 @@ describe('the plan', () => {
     tap('Close');
     tap('Whole plan');
     expect(screen.getByRole('heading', { name: 'Plan' })).toBeInTheDocument();
+  });
+
+  /** The calendar's days that can be opened, by what a screen reader says. */
+  const days = () => buttonsLike(/^\w+day \d+ \w+, /).map((b) => b.getAttribute('aria-label')!);
+  const buttonsLike = (label: RegExp) => [...document.querySelectorAll('button')].filter((b) => label.test(b.getAttribute('aria-label') ?? ''));
+
+  it('opens on a calendar week, with the heaviest set of each lift', () => {
+    render(<Index />);
+    tap('Plan');
+    expect(days()[0]).toMatch(/, today, planned: Heavy bench single \+ accessories\. Bench 110, 1 × 1$/);
+    fireEvent.click(buttonsLike(/, today, planned/)[0]);
+    expect(dialog()).toBe('Heavy bench single + accessories');
+  });
+
+  it('says what the percentages are when there are no training maxes', () => {
+    useTrainingStore.setState({ trainingMaxes: null });
+    render(<Index />);
+    tap('Plan');
+    expect(days()[0]).toMatch(/Bench \d+(\.\d)?%, /);
+    expect(screen.getByText(/A % is of your training max/)).toBeInTheDocument();
+    expect(screen.queryByText(/in kg/)).toBeNull();
+  });
+
+  it('goes through the weeks and months up to test day, and back to today', () => {
+    render(<Index />);
+    tap('Plan');
+    let weeks = 1;
+    while (!buttons('Next week')[0].hasAttribute('disabled')) {
+      tap('Next week');
+      weeks += 1;
+    }
+    expect(weeks).toBeGreaterThan(4);
+    expect(days().at(-1)).toMatch(/Test day\. Squat 180, attempts\. Bench 120, attempts\. Deadlift 220, attempts$/);
+    expect(screen.getByText(/The tests in week 5 will change these weights/)).toBeInTheDocument();
+    tap('Month');
+    // The month is that of the Monday, and test day can be in the next one.
+    if (!buttons('Next month')[0].hasAttribute('disabled')) tap('Next month');
+    expect(screen.getByText('Test')).toBeInTheDocument();
+    tap('Week');
+    tap('Today');
+    expect(buttonsLike(/, today, planned/)).toHaveLength(1);
+    expect(buttons('Today')).toHaveLength(0);
+  });
+
+  it('shows what you lifted on a day that is done, and opens that session', () => {
+    useTrainingStore.setState({ sessions: [did(3, 0), { ...did(1, 0), id: 'own', programDayId: undefined, workoutName: 'Arms', startTime: Date.now() - 40 * 24 * HOUR }] });
+    render(<Index />);
+    tap('Plan');
+    fireEvent.click(buttonsLike(/, today, done: Max-rep squat \+ paused deadlift\. Bench 82\.5, 1 × 5$/)[0]);
+    expect(dialog()).toBe('Max-rep squat + paused deadlift');
+    expect(buttons('Do this workout again')).toHaveLength(1);
+    tap('Close');
+    // A workout of your own, from before the program.
+    tap('Month');
+    while (buttonsLike(/done: Arms/).length === 0) tap('Previous month');
+    fireEvent.click(buttonsLike(/done: Arms/)[0]);
+    expect(dialog()).toBe('Arms');
   });
 
   it('restarts from week 1 after a second question', () => {

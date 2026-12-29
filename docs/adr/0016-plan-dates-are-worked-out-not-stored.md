@@ -1,11 +1,13 @@
 # Plan dates are worked out, not stored
 
-The Plan tab and "Coming up" on Train show a date for every Day that is still to come. No date is saved anywhere. `planWeeks` works them out each time, from three things: the date of the last programmed Session, the cursor, and `restDaysAfter` on each Day of the program (2 days on, 1 off, 3 on, 1 off).
+The Plan tab (week, month and list) and "Coming up" on Train show a date for every Day that is still to come. No date is saved anywhere. `planWeeks` works them out each time, from three things: the date of the last programmed Session, the cursor, and `restDaysAfter` on each Day of the program (2 days on, 1 off, 3 on, 1 off).
 
 - The next workout comes after the last Session plus the days off in between, but never before today.
 - Every later Day follows the one before it in the same way. Train a day later, and the whole plan moves along by a day, days off included.
 - A Day without exercises can lie in the past. A rest day is over by itself.
 - A Day is ticked off when it has a Session from this Round, not because the cursor is past it. `programStartedAt` marks where the Round began, because every Round has the same Day ids.
+
+In the week and the month, a date without a workout is a rest day, also when it is in the past. A skipped workout has no date, so it is not on the calendar; the list says "Not done". Days that are done show what was lifted, not what was planned.
 
 ## Why
 

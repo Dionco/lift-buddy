@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { MAIN_LIFTS } from '@/types/training';
 import { topSet } from '@/lib/e1rm';
@@ -9,9 +9,9 @@ import { weekStart } from '@/lib/volume';
 import { setText } from '@/lib/workoutPlan';
 import { BottomSheet, Choices, Page, Pill, Section, SmallButton } from './kit';
 import { BackupSection } from './BackupSection';
+import { MonthGrid, Pager } from './Calendar';
 import { SessionSheet } from './SessionSheet';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Weeks in the list before "Show older sessions". */
 const WEEKS_SHOWN = 12;
 
@@ -183,8 +183,6 @@ interface CalendarProps {
 function Calendar({ sessions, latest, onOpen }: CalendarProps) {
   const [month, setMonth] = useState(() => new Date(new Date(latest).getFullYear(), new Date(latest).getMonth(), 1));
   const today = new Date();
-  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const blanks = (month.getDay() + 6) % 7;
   const isLast = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
   const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
 
@@ -194,50 +192,34 @@ function Calendar({ sessions, latest, onOpen }: CalendarProps) {
     byDay.set(day, [...(byDay.get(day) ?? []), h]);
   }
 
-  const nav = 'grid size-11 place-items-center disabled:text-faint';
   return (
     <Section
       className="mt-4"
       title={format(month, { month: 'long', year: 'numeric' })}
-      aside={
-        <span className="-mr-3 flex">
-          <button type="button" aria-label="Previous month" onClick={() => move(-1)} className={nav}>
-            <ChevronLeft size={20} strokeWidth={2.2} />
-          </button>
-          <button type="button" aria-label="Next month" disabled={isLast} onClick={() => move(1)} className={nav}>
-            <ChevronRight size={20} strokeWidth={2.2} />
-          </button>
-        </span>
-      }
+      aside={<Pager unit="month" onPrevious={() => move(-1)} onNext={isLast ? undefined : () => move(1)} />}
     >
-      <div className="grid grid-cols-7 gap-1.5 text-center text-t15">
-        {WEEKDAYS.map((d) => (
-          <span key={d} className="text-t14 text-soft">{d}</span>
-        ))}
-        {Array.from({ length: blanks }, (_, i) => <span key={`blank-${i}`} />)}
-        {Array.from({ length: days }, (_, i) => {
-          const date = new Date(month.getFullYear(), month.getMonth(), i + 1);
-          const done = byDay.get(date.getTime());
-          const isToday = date.getTime() === dayStart(today);
+      <MonthGrid month={month}>
+        {(date) => {
+          const done = byDay.get(date);
+          const isToday = date === dayStart(today);
           const best = done?.some((h) => h.prs.length > 0);
           const ring = isToday ? 'ring-[1.5px] ring-inset ring-ink' : '';
           return done ? (
             <button
-              key={i}
               type="button"
               aria-label={`${format(date, { day: 'numeric', month: 'long' })}, open session${best ? ', new best' : ''}`}
               onClick={() => onOpen((done.find((h) => h.prs.length > 0) ?? done[0]).session.id)}
               className={`h-11 touch-manipulation rounded-row font-strong active:opacity-80 ${best ? 'bg-clay text-white' : 'bg-clay-pale'} ${ring}`}
             >
-              {i + 1}
+              {new Date(date).getDate()}
             </button>
           ) : (
-            <span key={i} className={`grid h-11 place-items-center rounded-row ${isToday ? `font-strong ${ring}` : 'text-soft'}`}>
-              {i + 1}
+            <span className={`grid h-11 place-items-center rounded-row ${isToday ? `font-strong ${ring}` : 'text-soft'}`}>
+              {new Date(date).getDate()}
             </span>
           );
-        })}
-      </div>
+        }}
+      </MonthGrid>
       <div className="mt-3 flex gap-[18px] text-t14 text-soft">
         <span className="flex items-center gap-[7px]"><span className="size-3.5 rounded bg-clay-pale" />Trained</span>
         <span className="flex items-center gap-[7px]"><span className="size-3.5 rounded bg-clay" />New best</span>

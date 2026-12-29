@@ -1,5 +1,6 @@
-import { MAIN_LIFTS, MainLift, Program, ProgramDay, ProgramWeek, Session, SetPrescription } from '@/types/training';
-import { dayStart } from '@/lib/sameCalendarDay';
+import { exerciseToMainLift, MainLift, Program, ProgramDay, ProgramWeek, Session, SetPrescription } from '@/types/training';
+import { addDays, dayStart } from '@/lib/sameCalendarDay';
+import { heaviestBy } from '@/lib/workoutPlan';
 
 /**
  * The program as a plan with dates. The dates are worked out every time and never
@@ -35,12 +36,6 @@ interface PlanInput {
   sessions: Session[];
   programStartedAt: number | null;
   now: number;
-}
-
-/** In steps of a calendar day, so it also holds when the clocks change. */
-function addDays(date: number, days: number): number {
-  const d = new Date(date);
-  return d.setDate(d.getDate() + days);
 }
 
 const isRest = (day: ProgramDay) => day.exercises.length === 0;
@@ -107,10 +102,9 @@ export function planWeeks({ program, sessions, programStartedAt, now }: PlanInpu
 
 /** The heaviest planned set of each main lift in a week. Variations are lifts of their own. */
 export function heaviestSets(week: ProgramWeek): Partial<Record<MainLift, SetPrescription>> {
-  const heaviest: Partial<Record<MainLift, SetPrescription>> = {};
-  for (const { exercise, prescription } of week.days.flatMap((d) => d.exercises)) {
-    const lift = MAIN_LIFTS.find((name) => exercise.isMainLift && exercise.name === name);
-    if (lift && (prescription.loadPercentage ?? 0) > (heaviest[lift]?.loadPercentage ?? 0)) heaviest[lift] = prescription;
-  }
-  return heaviest;
+  const heaviest = heaviestBy(
+    week.days.flatMap((d) => d.exercises),
+    (exercise) => (exercise.isMainLift ? exerciseToMainLift(exercise) : null),
+  );
+  return Object.fromEntries([...heaviest].map(([lift, { prescription }]) => [lift, prescription]));
 }

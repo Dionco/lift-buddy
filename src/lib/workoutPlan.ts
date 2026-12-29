@@ -130,6 +130,18 @@ function plainName({ name }: Exercise): string {
   return name.replace(/[ -][A-Z](?=[a-z])/g, (letter) => letter.toLowerCase());
 }
 
+/** Per key, the exercise with the highest percentage. Exercises with a null key are left out. */
+export function heaviestBy<K>(exercises: ProgramExercise[], keyOf: (exercise: Exercise) => K | null): Map<K, ProgramExercise> {
+  const heaviest = new Map<K, ProgramExercise>();
+  for (const pe of exercises) {
+    const key = keyOf(pe.exercise);
+    if (key === null) continue;
+    const before = heaviest.get(key)?.prescription.loadPercentage ?? -1;
+    if ((pe.prescription.loadPercentage ?? 0) > before) heaviest.set(key, pe);
+  }
+  return heaviest;
+}
+
 /** A Day's barbell lifts, each with its heaviest planned set: "Squat", "3 × 5 at 82.5 kg".
  *  Without Training Maxes the weight is a percentage. */
 export function dayLines(
@@ -137,12 +149,7 @@ export function dayLines(
   trainingMaxes: TrainingMaxes | null,
   loadingIncrement: number,
 ): { name: string; work: string }[] {
-  const heaviest = new Map<string, ProgramExercise>();
-  for (const pe of day.exercises) {
-    if (!usesBarbell(pe.exercise)) continue;
-    const before = heaviest.get(pe.exercise.id)?.prescription.loadPercentage ?? -1;
-    if ((pe.prescription.loadPercentage ?? 0) > before) heaviest.set(pe.exercise.id, pe);
-  }
+  const heaviest = heaviestBy(day.exercises, (exercise) => (usesBarbell(exercise) ? exercise.id : null));
   return [...heaviest.values()].map(({ exercise, prescription: p }) => {
     const kg = calculatePrescribedWeight(p, exercise, trainingMaxes, loadingIncrement);
     const load = kg !== null ? `${formatKg(kg)} kg` : `${p.loadPercentage ?? 0}%`;

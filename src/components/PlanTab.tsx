@@ -8,9 +8,12 @@ import { useTrainingStore } from '@/store/useTrainingStore';
 import { EXERCISES } from '@/data/exerciseLibrary';
 import { MAIN_LIFTS } from '@/types/training';
 import { BottomSheet, Choices, Page, Pill, Section, SmallButton, WeekBar } from './kit';
+import { PlanCalendar } from './PlanCalendar';
 import { PlannedDaySheet } from './PlannedDaySheet';
 
 const format = (date: number, options: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString('en-GB', options);
+
+type View = 'week' | 'month' | 'list' | 'lifts';
 
 interface PlanTabProps {
   onChangeMaxes: () => void;
@@ -25,7 +28,7 @@ export function PlanTab({ onChangeMaxes, onRestart, onMoved }: PlanTabProps) {
   const maxes = useTrainingStore((s) => s.trainingMaxes);
   const restartProgram = useTrainingStore((s) => s.restartProgram);
   const { weeks, today } = usePlan();
-  const [view, setView] = useState<'days' | 'lifts'>('days');
+  const [view, setView] = useState<View>('week');
   const [openDay, setOpenDay] = useState<PlannedDay | null>(null);
   const [restarting, setRestarting] = useState(false);
 
@@ -52,17 +55,23 @@ export function PlanTab({ onChangeMaxes, onRestart, onMoved }: PlanTabProps) {
           {dayTitle(lastDay.day)} {format(lastDay.date!, { weekday: 'short', day: 'numeric', month: 'long' })}
         </span>
       </p>
-      <WeekBar program={program} buddyAway={!!openDay?.session} />
-      <div className="mt-5">
-        <Choices<'days' | 'lifts'>
-          label="Show the plan"
-          options={[{ value: 'days', label: 'By day' }, { value: 'lifts', label: 'By lift' }]}
+      <div className="mt-4">
+        <Choices<View>
+          label="Show the plan as"
+          options={[
+            { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
+            { value: 'list', label: 'List' },
+            { value: 'lifts', label: 'Lifts' },
+          ]}
           value={view}
           onChange={setView}
         />
       </div>
 
-      {view === 'days' ? (
+      {(view === 'week' || view === 'month') && <PlanCalendar view={view} weeks={weeks} today={today} onOpenDay={setOpenDay} />}
+      {(view === 'list' || view === 'lifts') && <WeekBar program={program} buddyAway={!!openDay?.session} />}
+      {view === 'list' && (
         <>
           <div className="mt-4">{weeks.slice(now).map((w, i) => week(w, i < 2))}</div>
           {now > 0 && (
@@ -71,9 +80,8 @@ export function PlanTab({ onChangeMaxes, onRestart, onMoved }: PlanTabProps) {
             </Section>
           )}
         </>
-      ) : (
-        <LiftTable weeks={weeks} />
       )}
+      {view === 'lifts' && <LiftTable weeks={weeks} />}
 
       <section className="mt-9 rounded-box bg-box py-3.5 pl-4 pr-2">
         <div className="flex items-center justify-between">

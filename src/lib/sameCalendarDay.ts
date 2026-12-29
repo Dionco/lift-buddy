@@ -21,3 +21,9 @@ export function isSameCalendarDay(a: number, b: number): boolean {
 export function dayStart(time: number | Date): number {
   return new Date(time).setHours(0, 0, 0, 0);
 }
+
+/** In steps of a calendar day, so it also holds when the clocks change. */
+export function addDays(date: number, days: number): number {
+  const d = new Date(date);
+  return d.setDate(d.getDate() + days);
+}
