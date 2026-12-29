@@ -35,7 +35,7 @@ _Avoid_: target, plan
 **Session**:
 A record of what the lifter actually did in one workout — logged sets, **Readiness** check-in, and any notes. Optionally tied to a programmed **Day** via `programDayId`. A Session describes reality; it does not enforce the program.
 
-A Session reaches the persisted `sessions[]` list **only** when the lifter taps **Finish** (which routes through the **Session Summary**). Choosing **Discard this workout** (under Finish) discards the in-progress Session — including any sets logged so far. The lifter who walks away from a partial workout but wants to keep the record must tap Finish, even on an incomplete Session. This is intentional: the act of saving is explicit, never implicit.
+A Session reaches the persisted `sessions[]` list **only** when the lifter taps **Finish** (which routes through the **Session Summary**). Choosing **Discard this workout** (under Finish) discards the in-progress Session — including any sets logged so far. The lifter who walks away from a partial workout but wants to keep the record must tap Finish, even on an incomplete Session. This is intentional: the act of saving is explicit, never implicit. An in-progress Session stays open until the lifter saves or discards it, also when the app restarts, and no other Session can start in the meantime. Saved more than three hours after its last set, it ends at that set.
 
 At Finish time, the Session is normalised before it lands in `sessions[]`: pre-allocated placeholder rows the lifter never logged are dropped (`completed: false && weight === 0`), and **ExerciseLogs** whose `sets[]` ends up empty after that strip are dropped as well. This keeps the "absence is the signal" invariant at both the **Set** and the **ExerciseLog** layer (see ADR-0005, ADR-0006).
 _Avoid_: workout (when referring to logged data — see ambiguity below)
@@ -175,7 +175,7 @@ _Avoid_: tired, burnout
 > **Domain expert:** "Three logged exercises: leg press, RDL, leg curl, plus the curls as a **Bonus Exercise**. Squat is a **Prescribed-but-Skipped Exercise** — the Summary shows it as 'prescribed but not done', but we don't store any fake squat sets. The Session is reality, not the prescription."
 
 > **Dev:** "Lifter starts Day 4, bombs the warmup, walks out. Comes back two hours later, retries from scratch. Two Sessions or one?"
-> **Domain expert:** "Two — but only if the lifter tapped **Finish** on the bombed session before leaving. Both reference Day 4; the first is incomplete; on the second's Summary the lifter marks which one 'counts' so the cursor advances on the right one. If the lifter just walked out without tapping Finish — or discarded the workout — the first session is gone. Saving is always explicit."
+> **Domain expert:** "Two — but only if the lifter tapped **Finish** on the bombed session before leaving. Both reference Day 4; the first is incomplete; on the second's Summary the lifter marks which one 'counts' so the cursor advances on the right one. If the lifter just walked out without tapping Finish, the first session is still open and they continue in it. If they discarded the workout, it is gone. Saving is always explicit."
 
 > **Dev:** "Prescription says 3×3. Set 1 they got 3, set 2 they got 3, set 3 they grinded out 2 and racked it. How is set 3 stored?"
 > **Domain expert:** "`weight: <whatever>, reps: 2, rpe: 10, completed: true`. The 'missed rep' is derived by comparing against the **Prescription** — the **Set** itself just records what happened."
@@ -188,6 +188,7 @@ _Avoid_: tired, burnout
 
 ## Conventions
 
+- **Backup**: Everything lives on the lifter's own device. History offers a backup file of the whole store and a restore, which replaces everything on the device. Restoring goes through the same migrations as opening the app.
 - **Units**: All weights are kilograms. The unit is not stored on Sets, Prescriptions, or anywhere else — it's a global invariant. See ADR-0007.
 
 ## Flagged ambiguities

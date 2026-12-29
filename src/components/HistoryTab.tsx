@@ -7,6 +7,7 @@ import { buildHistoryModel, HistSession } from '@/lib/historyModel';
 import { weekStart } from '@/lib/volume';
 import { setText } from '@/lib/workoutPlan';
 import { BottomSheet, Choices, Page, Pill, Section, SmallButton } from './kit';
+import { BackupSection } from './BackupSection';
 import { SessionSheet } from './SessionSheet';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -107,6 +108,8 @@ export function HistoryTab() {
           )}
         </>
       )}
+
+      <BackupSection />
 
       {open && <SessionSheet item={open} onClose={() => setOpenId(null)} />}
       {filtering && (

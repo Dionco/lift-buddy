@@ -4,6 +4,7 @@ import { ReadinessCheckIn, TrainingMaxes } from '@/types/training';
 import { isSameCalendarDay } from '@/lib/sameCalendarDay';
 import { getCurrentLocation } from '@/lib/programCursor';
 import { programRequiresTrainingMaxes } from '@/lib/loadCalc';
+import { sessionEnd } from '@/lib/sessionStats';
 import { dayLogs } from '@/lib/workoutPlan';
 import { BottomNav, type Tab } from '@/components/BottomNav';
 import { TrainTab } from '@/components/TrainTab';
@@ -82,7 +83,7 @@ const Index = () => {
   if (screen === 'summary' && activeSession) {
     return (
       <SessionSummary
-        session={{ ...activeSession, endTime: Date.now() }}
+        session={{ ...activeSession, endTime: sessionEnd(activeSession) }}
         onBack={() => setScreen('tabs')}
         onClose={() => setScreen('tabs')}
         onProgramComplete={(projection) => {

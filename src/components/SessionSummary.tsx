@@ -35,9 +35,8 @@ interface SessionSummaryProps {
 export function SessionSummary({ session, onBack, onClose, onProgramComplete }: SessionSummaryProps) {
   const {
     program, sessions, trainingMaxes, loadingIncrement,
-    finishSession, setProgramCursor, restartProgram,
+    finishSession, setSessionNote, setProgramCursor, restartProgram,
   } = useTrainingStore();
-  const [note, setNote] = useState(session.note ?? '');
   const [blockDone, setBlockDone] = useState(false);
 
   const stats = sessionStats(session);
@@ -61,9 +60,8 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
   const nextDay = nextWeek?.days[next.next.dayIndex];
   const newMaxes = useMemo(() => extractHeaviestSingles(session, loadingIncrement), [session, loadingIncrement]);
 
-  const save = () => finishSession(note.trim() || undefined);
   const saveAndStay = () => {
-    save();
+    finishSession();
     onClose();
   };
   const saveAndGoOn = () => {
@@ -72,18 +70,18 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
       setBlockDone(true);
       return;
     }
-    save();
+    finishSession();
     if (next?.next) setProgramCursor(next.next.blockIndex, next.next.weekIndex, next.next.dayIndex);
     onClose();
   };
   const chooseBlock = (choice: BlockBoundaryChoice) => {
     const cursor = place && computeBlockBoundaryChoice(program, place, choice);
-    save();
+    finishSession();
     if (cursor) setProgramCursor(cursor.blockIndex, cursor.weekIndex, cursor.dayIndex);
     onClose();
   };
   const saveAndRestart = () => {
-    save();
+    finishSession();
     restartProgram();
     onProgramComplete(newMaxes);
   };
@@ -141,8 +139,8 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
       <Section title="Note" className="mt-10">
         <textarea
           aria-label="Note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
+          value={session.note ?? ''}
+          onChange={(e) => setSessionNote(e.target.value)}
           placeholder="How did it feel?"
           rows={2}
           className="mt-2.5 block w-full scroll-mb-32 resize-none rounded-box bg-box px-4 py-3.5 text-t17 !leading-normal outline-none placeholder:text-soft focus:ring-2 focus:ring-ink"

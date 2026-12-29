@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { Session, Program, ExerciseLog, SetLog, ReadinessCheckIn, ProgramBlock, Exercise, MainLift, MuscleGroup, TrainingMaxes } from '@/types/training';
 import { loweredTrainingMax, trainingMaxKey } from '@/lib/loadCalc';
 import { computeNextCursor, NextCursorResult } from '@/lib/programCursor';
+import { sessionEnd } from '@/lib/sessionStats';
 import { EXERCISES } from '@/data/exerciseLibrary';
 import { canditoHybridProgram } from '@/data/canditoHybridProgram';
 
@@ -45,6 +46,7 @@ interface TrainingState {
    *  cancelSession, and startSession. See ADR-0014. */
   restEndsAt: number | null;
 
+  /** No-op while a session is active: finish or cancel that one first. */
   startSession: (workoutName?: string, programDayId?: string, exercises?: ExerciseLogInput[]) => void;
   setReadiness: (readiness: ReadinessCheckIn) => void;
   addExercise: (exerciseLog: ExerciseLogInput) => void;
@@ -60,7 +62,10 @@ interface TrainingState {
   setSetCount: (exerciseIndex: number, count: number) => void;
   /** Take 2.5% off the Training Max behind a max-rep set that fell short. */
   lowerTrainingMax: (exerciseIndex: number, lift: MainLift) => void;
-  finishSession: (note?: string) => void;
+  /** What the lifter writes on the Session Summary; kept on the active session. */
+  setSessionNote: (note: string) => void;
+  /** Save the active session to history. */
+  finishSession: () => void;
   cancelSession: () => void;
   /** Start a rest period; sets restEndsAt = Date.now() + durationSeconds * 1000.
    *  Idempotent — calling again overwrites the previous timestamp. */
@@ -154,6 +159,7 @@ function migrateExercise(legacy: LegacyExercise): Exercise {
  *  - 1: post-Week-layer. ProgramBlock has `weeks: ProgramWeek[]`; Program has `currentWeekIndex`.
  *  - 2: Exercise.muscleGroup (single) replaced by primaryMuscles[] + secondaryMuscles[]?.
  *    Walks every Exercise reachable from sessions and program and rewrites the shape.
+ *  - 3 to 10: described at each step below.
  */
 export function migrate(persistedState: unknown, version: number): TrainingState {
   const state = persistedState as Partial<TrainingState> & { program?: unknown };
@@ -296,8 +302,26 @@ export function migrate(persistedState: unknown, version: number): TrainingState
     if (s.restEndsAt === undefined) s.restEndsAt = null;
     delete s.restTimerDuration;
   }
+  if (version < 10) {
+    // v10: ticking a set used to store it as `completed: false`. A tick did
+    // stamp `timestamp`; an untouched set still has 0, or its `set-<added at>`
+    // time. Deleting sets could also leave holes or half-filled sets behind.
+    // shortcut: a set un-ticked on purpose looks the same and comes back as done.
+    const wasTicked = (s: SetLog) =>
+      s.timestamp - Number(s.id?.match(/^set-(\d+)$/)?.[1] ?? 0) > 100 &&
+      s.weight > 0 && s.reps > 0 && s.rpe > 0;
+    const repair = (session: Session) => {
+      for (const log of session.exercises ?? []) {
+        log.sets = (log.sets ?? [])
+          .filter((s) => s && s.weight >= 0 && s.reps >= 0)
+          .map((s) => ({ ...s, completed: s.completed || wasTicked(s) }));
+      }
+    };
+    state.sessions?.forEach(repair);
+    if (state.activeSession) repair(state.activeSession);
+  }
   if (version < 11) {
-    // v10, v11: the program itself is persisted, so new fields and rewritten notes in
+    // v11: the program itself is persisted, so new fields and rewritten notes in
     // the template only reach existing lifters if we copy them in. The lifter
     // can't edit the program; only the cursor is theirs.
     const p = state.program as Program | undefined;
@@ -325,6 +349,7 @@ export const useTrainingStore = create<TrainingState>()(
       restEndsAt: null,
 
       startSession: (workoutName, programDayId, exercises) => {
+        if (get().activeSession) return;
         const stamped: ExerciseLog[] = (exercises ?? []).map((log) => ({
           ...log,
           id: newLogId(),
@@ -378,7 +403,7 @@ export const useTrainingStore = create<TrainingState>()(
 
       updateSet: (exerciseIndex, setIndex, updates) => {
         const { activeSession } = get();
-        if (!activeSession) return;
+        if (!activeSession?.exercises[exerciseIndex]?.sets[setIndex]) return;
         const exercises = [...activeSession.exercises];
         const sets = [...exercises[exerciseIndex].sets];
         sets[setIndex] = { ...sets[setIndex], ...updates };
@@ -469,12 +494,18 @@ export const useTrainingStore = create<TrainingState>()(
         });
       },
 
-      finishSession: (note) => {
+      setSessionNote: (note) => {
+        const { activeSession } = get();
+        if (activeSession) set({ activeSession: { ...activeSession, note } });
+      },
+
+      finishSession: () => {
         const { activeSession, sessions } = get();
         if (!activeSession) return;
         // Normalise per ADR-0005 + ADR-0006: keep only the sets the lifter
-        // logged (a set with a weight typed in but no RPE is still a plan), then drop any ExerciseLog whose sets[] is now empty so
-        // the Day-vs-Session diff catches it as Prescribed-but-Skipped.
+        // logged (a set with a weight typed in but no RPE is still a plan), then
+        // drop any ExerciseLog whose sets[] is now empty so the Day-vs-Session
+        // diff catches it as Prescribed-but-Skipped.
         const cleanedExercises: ExerciseLog[] = [];
         for (const log of activeSession.exercises) {
           const realSets = log.sets.filter((s) => s.completed);
@@ -484,8 +515,8 @@ export const useTrainingStore = create<TrainingState>()(
         const finished: Session = {
           ...activeSession,
           exercises: cleanedExercises,
-          endTime: Date.now(),
-          note,
+          endTime: sessionEnd(activeSession),
+          note: activeSession.note?.trim() || undefined,
         };
         set({
           sessions: [finished, ...sessions],
@@ -558,7 +589,18 @@ export const useTrainingStore = create<TrainingState>()(
     {
       name: 'training-store',
       version: 11,
-      migrate: (persistedState, version) => migrate(persistedState, version),
+      migrate: (persistedState, version) => {
+        try {
+          // Migrations rewrite history in place, so keep the original.
+          localStorage.setItem(
+            `training-store-v${version}`,
+            JSON.stringify({ state: persistedState, version }),
+          );
+        } catch {
+          // No room for a copy. Upgrading still beats not loading the data.
+        }
+        return migrate(persistedState, version);
+      },
     }
   )
 );

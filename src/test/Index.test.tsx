@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Index from '@/pages/Index';
 import { canditoHybridProgram } from '@/data/canditoHybridProgram';
 import { EXERCISES } from '@/data/exerciseLibrary';
@@ -124,8 +124,10 @@ describe('ending a session', () => {
   it('can go back to the workout as long as it is not saved', () => {
     tap('Finish with 1 set');
     expect(store().sessions).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Knee felt odd' } });
     tap('Back to the workout');
     expect(buttons('Finish')).toHaveLength(1);
+    expect(store().activeSession!.note).toBe('Knee felt odd');
     expect(store().activeSession!.exercises[0].sets[0].weight).toBe(140);
   });
 
@@ -176,4 +178,43 @@ it('opens a past session from History, and filters on new bests', () => {
   tap('Show 1 session');
   expect(screen.queryByText('Squat one')).toBeNull();
   expect(screen.getByText('Squat two')).toBeInTheDocument();
+});
+
+it('shows sessions of more than twelve weeks ago when asked', () => {
+  const week = (n: number): Session => ({
+    id: `w${n}`, startTime: Date.now() - n * 7 * 86_400_000, workoutName: `Workout ${n}`, exercises: [],
+  });
+  useTrainingStore.setState({ sessions: Array.from({ length: 14 }, (_, n) => week(n + 1)) });
+  render(<Index />);
+  tap('History');
+  expect(screen.queryByText('Workout 14')).toBeNull();
+  tap('Show older sessions');
+  expect(screen.getByText('Workout 14')).toBeInTheDocument();
+});
+
+describe('restoring a backup', () => {
+  const session = (id: string): Session => ({ id, startTime: Date.now() - 86_400_000, workoutName: id, exercises: [] });
+  const choose = (text: string) => {
+    useTrainingStore.setState({ sessions: [session('On this phone')] });
+    render(<Index />);
+    tap('History');
+    fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [{ text: async () => text }] } } /* jsdom's File has no text() */);
+  };
+  const backup = () => JSON.stringify({ version: 11, state: { ...store(), sessions: [session('One'), session('Two')] } });
+
+  it('replaces everything, but only after you agree', async () => {
+    choose(backup());
+    await waitFor(() => expect(dialog()).toBe('Replace your training?'));
+    expect(store().sessions).toHaveLength(1);
+    tap('Use the backup');
+    expect(store().sessions.map((s) => s.id)).toEqual(['One', 'Two']);
+    expect(screen.queryByText('On this phone')).toBeNull();
+  });
+
+  it('changes nothing for another file', async () => {
+    choose('{"hello":1}');
+    await waitFor(() => expect(dialog()).toBe('This isn’t a backup'));
+    tap('OK');
+    expect(store().sessions).toHaveLength(1);
+  });
 });

@@ -11,6 +11,16 @@ export function avgRpe(sets: SetLog[]): number | null {
   return rpes.reduce((a, b) => a + b, 0) / rpes.length;
 }
 
+/** Finishing longer than this after the last logged set means the workout was left open. */
+const LEFT_OPEN_MS = 3 * 60 * 60 * 1000;
+
+/** When a Session that is finished now ended: now, or at its last set if it was left open. */
+export function sessionEnd(session: Session, now = Date.now()): number {
+  const logged = session.exercises.flatMap((log) => log.sets.filter((s) => s.completed).map((s) => s.timestamp));
+  const last = Math.max(session.startTime, ...logged);
+  return now - last > LEFT_OPEN_MS ? last : now;
+}
+
 export interface SessionStats {
   /** Count of completed Sets across every exercise in the Session. */
   completedSets: number;
