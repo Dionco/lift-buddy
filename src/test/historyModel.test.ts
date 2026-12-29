@@ -25,6 +25,17 @@ describe('buildHistoryModel', () => {
     expect(model.get('b')!.prs).toEqual(['Squat']);
   });
 
+  it('never compares a single with a set of six', () => {
+    const model = buildHistoryModel([
+      session('a', 1, [[EXERCISES.bench, [set(107.5, 1, 8)]]]),
+      session('b', 5, [[EXERCISES.bench, [set(80, 6, 7)]]]),
+      session('c', 9, [[EXERCISES.bench, [set(110, 1, 8)]]]),
+    ]);
+    expect(model.get('b')!.deltas).toEqual({});
+    expect(model.get('c')!.deltas['Bench Press']).toBeCloseTo(2.6, 1);
+    expect(model.get('c')!.mainLifts[0].bestBefore).toBeCloseTo(113.8, 1);
+  });
+
   it('lists a lift once per session, with the best set as its top set', () => {
     const model = buildHistoryModel([
       session('a', 1, [[EXERCISES.bench, [set(90, 5, 8)]], [EXERCISES.bench, [set(110, 1, 8)]]]),

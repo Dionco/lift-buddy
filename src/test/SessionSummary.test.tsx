@@ -79,6 +79,15 @@ describe('SessionSummary', () => {
       sessions: [{ id: 'old', startTime: 1, endTime: 2, exercises: [single(EXERCISES.bench, 105)] }],
     });
     finish(null, [single(EXERCISES.bench, 110)]);
-    expect(screen.getByText('Bench Press, new best')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bench Press, new best' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Plates on each side: 25, 20 kg' })).toBeInTheDocument();
+  });
+
+  it('shows the new training maxes before they are saved', () => {
+    const last = canditoHybridProgram.blocks.length - 1;
+    finish([last, 1, 4], [single(EXERCISES.squat, 185, 10), single(EXERCISES.bench, 120, 10)]);
+    expect(screen.getByText('Was 180 kg')).toBeInTheDocument();
+    expect(screen.getByText('Same as before')).toBeInTheDocument();
+    expect(store().trainingMaxes).toEqual({ squat: 180, bench: 120, deadlift: 220 });
   });
 });

@@ -1,11 +1,14 @@
 import { Exercise, SetLog, Session } from '@/types/training';
 import { countsForEstimate, e1rm, topSet } from '@/lib/e1rm';
+import { repRangeBucket } from '@/lib/progressSignal';
 import { sessionStats, SessionStats } from '@/lib/sessionStats';
 
 export interface MainLiftEntry {
   exercise: Exercise;
   top: SetLog;
   e1rm: number;
+  /** The best e1RM before this Session, or null when there was none. */
+  bestBefore: number | null;
 }
 
 export interface HistSession {
@@ -15,7 +18,8 @@ export interface HistSession {
   title: string;
   /** Main lifts that set a new all-time-best top-set e1RM in this Session. */
   prs: string[];
-  /** Per main lift, top-set e1RM change vs the lifter's previous Session with it. */
+  /** Per main lift, top-set e1RM change vs the last Session with a top set in the same
+   *  rep range (ADR-0008): a single is never held against a set of six. */
   deltas: Record<string, number>;
   mainLifts: MainLiftEntry[];
 }
@@ -50,13 +54,14 @@ export function buildHistoryModel(sessions: Session[]): Map<string, HistSession>
       const top = topSet(sets);
       if (!top) continue;
       const e = e1rm(top.weight, top.reps, top.rpe);
-      mainLifts.push({ exercise, top, e1rm: e });
+      mainLifts.push({ exercise, top, e1rm: e, bestBefore: best[exercise.name] ?? null });
       if (!countsForEstimate(top)) continue;
       const name = exercise.name;
-      if (prev[name] != null) deltas[name] = e - prev[name];
+      const range = `${name} ${repRangeBucket(top.reps)}`;
+      if (prev[range] != null) deltas[name] = e - prev[range];
       if ((best[name] ?? 0) > 0 && e > best[name]) prs.push(name);
       best[name] = Math.max(best[name] ?? 0, e);
-      prev[name] = e;
+      prev[range] = e;
     }
     out.set(session.id, {
       session, stats: sessionStats(session), title: sessionTitle(session.workoutName), prs, deltas, mainLifts,
