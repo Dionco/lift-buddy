@@ -131,3 +131,21 @@ describe('recentTopSetE1RMs', () => {
     expect(out[0]).toBeCloseTo(e1rm(120, 3, 8), 4);
   });
 });
+
+describe('an exercise that fills several slots in one session', () => {
+  const s = (weight: number, reps: number): SetLog => ({
+    id: `${weight}x${reps}`, weight, reps, rpe: 8, timestamp: 0, completed: true,
+  });
+  const twoSlots = {
+    id: 'two', startTime: 0,
+    exercises: [
+      { id: 'l1', exercise: { id: 'bench', name: 'Bench Press' }, sets: [s(90, 5)] },
+      { id: 'l2', exercise: { id: 'bench', name: 'Bench Press' }, sets: [s(110, 1)] },
+    ],
+  } as unknown as Session;
+
+  it('finds the top set in any slot', () => {
+    expect(lastTopSet([twoSlots], 'bench')?.weight).toBe(110);
+    expect(recentTopSetE1RMs([twoSlots], 'bench', 5)[0]).toBeCloseTo(e1rm(110, 1, 8), 5);
+  });
+});

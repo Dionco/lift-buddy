@@ -1,5 +1,5 @@
 import { Exercise, Session, SetLog, SetPrescription } from '@/types/training';
-import { e1rm, lastTopSet, recentTopSetE1RMs, topSet } from './e1rm';
+import { e1rm, lastTopSet, recentTopSetE1RMs, setsForExercise, topSet } from './e1rm';
 
 export type RepRangeBucket = '1-5' | '6-10' | '11+';
 
@@ -95,9 +95,7 @@ export function mainLiftProgressSignal(
   type Sample = { timestamp: number; e1rm: number; bucket: RepRangeBucket };
   const samples: Sample[] = [];
   for (const session of sessions) {
-    const log = session.exercises.find((e) => e.exercise.id === exercise.id);
-    if (!log) continue;
-    const top = topSet(log.sets);
+    const top = topSet(setsForExercise(session, exercise.id));
     if (!top) continue;
     samples.push({
       timestamp: session.startTime,
@@ -172,9 +170,7 @@ export function accessoryProgressSignal(
   // Walk newest-first, collect the first two completed top sets.
   const tops: Array<{ weight: number; reps: number }> = [];
   for (const s of sessions) {
-    const log = s.exercises.find((e) => e.exercise.id === exercise.id);
-    if (!log) continue;
-    const top = topSet(log.sets);
+    const top = topSet(setsForExercise(s, exercise.id));
     if (!top) continue;
     tops.push({ weight: top.weight, reps: top.reps });
     if (tops.length === 2) break;

@@ -10,7 +10,7 @@ import {
   Session,
   SetLog,
 } from '@/types/training';
-import { e1rm, topSet } from '@/lib/e1rm';
+import { e1rm, setsForExercise, topSet } from '@/lib/e1rm';
 import { avgRpe } from '@/lib/sessionStats';
 import { fatigueSignal, progressSignal, repRangeBucket } from '@/lib/progressSignal';
 import { getCurrentLocation } from '@/lib/programCursor';
@@ -560,9 +560,7 @@ export function ProgressTab() {
       if (!ex) continue;
       const samples: { e1rm: number; set: SetLog }[] = [];
       for (const s of chrono) {
-        const log = s.exercises.find((e) => e.exercise.id === ex.id);
-        if (!log) continue;
-        const t = topSet(log.sets);
+        const t = topSet(setsForExercise(s, ex.id));
         if (!t) continue;
         samples.push({ e1rm: e1rm(t.weight, t.reps, t.rpe), set: t });
       }

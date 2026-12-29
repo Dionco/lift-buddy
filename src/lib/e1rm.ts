@@ -43,15 +43,22 @@ export function topSetE1rm(sets: SetLog[]): number {
 }
 
 /**
+ * Every Set logged for an Exercise in one Session. The same Exercise can fill
+ * several slots (top single + back-off), so reading only the first slot can
+ * miss the Top Set.
+ */
+export function setsForExercise(session: Session, exerciseId: string): SetLog[] {
+  return session.exercises.filter((e) => e.exercise.id === exerciseId).flatMap((e) => e.sets);
+}
+
+/**
  * The most recent Top Set for an Exercise across the lifter's Session history.
  * Sessions are scanned newest-first; the first Session that contains the Exercise
  * with at least one completed Set wins.
  */
 export function lastTopSet(sessions: Session[], exerciseId: string): SetLog | null {
   for (const s of sessions) {
-    const log = s.exercises.find((e) => e.exercise.id === exerciseId);
-    if (!log) continue;
-    const top = topSet(log.sets);
+    const top = topSet(setsForExercise(s, exerciseId));
     if (top) return top;
   }
   return null;
@@ -66,9 +73,7 @@ export function recentTopSetE1RMs(sessions: Session[], exerciseId: string, limit
   const out: number[] = [];
   for (const s of sessions) {
     if (out.length >= limit) break;
-    const log = s.exercises.find((e) => e.exercise.id === exerciseId);
-    if (!log) continue;
-    const top = topSet(log.sets);
+    const top = topSet(setsForExercise(s, exerciseId));
     if (!top) continue;
     out.push(e1rm(top.weight, top.reps, top.rpe));
   }
@@ -84,9 +89,9 @@ export function recentTopSetE1RMs(sessions: Session[], exerciseId: string, limit
  */
 export function lastSessionSets(sessions: Session[], exerciseId: string): SetLog[] {
   for (const s of sessions) {
-    const log = s.exercises.find((e) => e.exercise.id === exerciseId);
-    if (!log) continue;
-    const completed = log.sets.filter((x) => x.completed && x.weight > 0 && x.reps > 0);
+    const completed = setsForExercise(s, exerciseId).filter(
+      (x) => x.completed && x.weight > 0 && x.reps > 0,
+    );
     if (completed.length > 0) return completed;
   }
   return [];
