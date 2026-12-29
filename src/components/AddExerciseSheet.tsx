@@ -1,237 +1,114 @@
-// src/components/AddExerciseSheet.tsx
-import { useState, useMemo, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { EXERCISES } from "@/data/exerciseLibrary";
-import { Exercise, MuscleGroup, MuscleRegion, MUSCLE_REGION, MUSCLE_REGION_ORDER, Session } from "@/types/training";
-import { formatMuscles } from "@/lib/muscleLabels";
+import { useMemo, useState } from 'react';
+import { Check, Search } from 'lucide-react';
+import { EXERCISES } from '@/data/exerciseLibrary';
+import { Exercise, MuscleGroup, MUSCLE_REGION, MUSCLE_REGION_ORDER, Session } from '@/types/training';
+import { BottomSheet, Pill } from './kit';
 
-// ─── Pure helpers ─────────────────────────────────────────────────────────────
+const ALL = Object.values(EXERCISES);
+const MUSCLES: MuscleGroup[] = MUSCLE_REGION_ORDER.flatMap((region) =>
+  [...new Set(ALL.flatMap((e) => e.primaryMuscles))].filter((m) => MUSCLE_REGION[m] === region).sort(),
+);
 
+/** How many Sessions each exercise appears in. */
 export function computeUsageCounts(sessions: Session[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const session of sessions) {
-    for (const log of session.exercises) {
-      const id = log.exercise.id;
-      counts[id] = (counts[id] ?? 0) + 1;
-    }
+    for (const { exercise } of session.exercises) counts[exercise.id] = (counts[exercise.id] ?? 0) + 1;
   }
   return counts;
 }
 
-// ─── Static data ──────────────────────────────────────────────────────────────
-
-const ALL_EXERCISES = Object.values(EXERCISES);
-
-// Muscle groups represented in the catalogue, sectioned by region for the
-// horizontally-scrollable filter chip rail.
-const MUSCLE_GROUPS_BY_REGION: ReadonlyArray<{ region: MuscleRegion; muscles: MuscleGroup[] }> =
-  (() => {
-    const present = new Set<MuscleGroup>();
-    for (const ex of ALL_EXERCISES) {
-      for (const m of ex.primaryMuscles) present.add(m);
-    }
-    return MUSCLE_REGION_ORDER.map((region) => ({
-      region,
-      muscles: Array.from(present)
-        .filter((m) => MUSCLE_REGION[m] === region)
-        .sort(),
-    })).filter((section) => section.muscles.length > 0);
-  })();
-
-// ─── Props ────────────────────────────────────────────────────────────────────
-
 interface AddExerciseSheetProps {
-  visible: boolean;
   sessions: Session[];
-  /** Exercise ids already present in the active workout — hidden from the catalogue. */
+  /** Already in the workout, so left out of the list. */
   existingIds?: readonly string[];
   onClose: () => void;
   onAdd: (exercises: Exercise[]) => void;
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+export function AddExerciseSheet({ sessions, existingIds = [], onClose, onAdd }: AddExerciseSheetProps) {
+  const [query, setQuery] = useState('');
+  const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const uses = useMemo(() => computeUsageCounts(sessions), [sessions]);
 
-export function AddExerciseSheet({ visible, sessions, existingIds, onClose, onAdd }: AddExerciseSheetProps) {
-  const existingSet = useMemo(() => new Set(existingIds ?? []), [existingIds]);
-  const [query, setQuery] = useState("");
-  const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const shown = ALL.filter(
+    (e) =>
+      !existingIds.includes(e.id) &&
+      e.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (muscle === null || e.primaryMuscles.includes(muscle)),
+  ).sort((a, b) => (uses[b.id] ?? 0) - (uses[a.id] ?? 0));
 
-  // Reset state each time sheet opens
-  useEffect(() => {
-    if (visible) {
-      setQuery("");
-      setMuscleFilter(null);
-      setSelected(new Set());
-    }
-  }, [visible]);
+  const toggle = (id: string) =>
+    setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
-  const usageCounts = useMemo(() => computeUsageCounts(sessions), [sessions]);
-
-  const filteredExercises = useMemo(() => {
-    const q = query.toLowerCase();
-    return ALL_EXERCISES
-      .filter((ex) => {
-        if (existingSet.has(ex.id)) return false;
-        const matchesQuery = ex.name.toLowerCase().includes(q);
-        const matchesMuscle = muscleFilter === null || ex.primaryMuscles.includes(muscleFilter);
-        return matchesQuery && matchesMuscle;
-      })
-      .sort((a, b) => (usageCounts[b.id] ?? 0) - (usageCounts[a.id] ?? 0));
-  }, [query, muscleFilter, usageCounts, existingSet]);
-
-  const toggleSelect = (id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const handleAdd = () => {
-    onAdd(ALL_EXERCISES.filter((ex) => selected.has(ex.id)));
-  };
-
-  const sectionLabel = query || muscleFilter ? "Results" : "Recent Exercises";
-
-  return createPortal(
-    <>
-      <div
-        data-testid="exercise-sheet-backdrop"
-        onClick={onClose}
-        className="aes-backdrop"
-        style={{
-          opacity: visible ? 1 : 0,
-          pointerEvents: visible ? "auto" : "none",
-        }}
-      />
-
-      <div
-        className="aes-sheet"
-        style={{ transform: visible ? "translateY(0)" : "translateY(100%)" }}
-        role="dialog"
-        aria-label="Exercises"
-      >
-        <div className="aes-grab" aria-hidden />
-
-        <div className="aes-head">
-          <div className="aes-head-title">
-            <div className="aes-eyebrow">Catalogue</div>
-            <h2 className="aes-title">Exercises</h2>
-          </div>
-          <button type="button" aria-label="Close" className="aes-close" onClick={onClose}>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="aes-search-wrap">
-          <div className="aes-search">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <circle cx="6" cy="6" r="4.5" stroke="var(--muted)" strokeWidth="1.4" />
-              <path d="M9.5 9.5l2.5 2.5" stroke="var(--muted)" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search exercise name"
-            />
-          </div>
-        </div>
-
-        <div className="aes-pills" role="tablist">
+  return (
+    <BottomSheet title="Add exercises" onClose={onClose}>
+      <label className="mt-2.5 flex h-12 items-center gap-2.5 rounded-row bg-box px-4 focus-within:ring-2 focus-within:ring-ink">
+        <Search size={18} strokeWidth={2.2} className="shrink-0 text-soft" aria-hidden="true" />
+        <input
+          type="search"
+          aria-label="Search"
+          placeholder="Search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-full min-w-0 flex-1 bg-transparent text-t17 outline-none placeholder:text-soft"
+        />
+      </label>
+      <div role="group" aria-label="Muscle" className="-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+        {MUSCLES.map((m) => (
           <button
+            key={m}
             type="button"
-            className={`aes-pill ${muscleFilter === null ? "is-active" : ""}`}
-            onClick={() => setMuscleFilter(null)}
+            aria-pressed={muscle === m}
+            onClick={() => setMuscle(muscle === m ? null : m)}
+            className={`h-11 shrink-0 touch-manipulation rounded-full px-4 text-t15 ${
+              muscle === m ? 'bg-ink font-strong text-white' : 'bg-box'
+            }`}
           >
-            All
+            {m}
           </button>
-          {MUSCLE_GROUPS_BY_REGION.map((section, sIdx) => (
-            <span key={section.region} className="aes-pill-group">
-              {sIdx > 0 && <span className="aes-pill-divider" aria-hidden />}
-              <span className="aes-pill-region">{section.region}</span>
-              {section.muscles.map((mg) => (
-                <button
-                  key={mg}
-                  type="button"
-                  className={`aes-pill ${muscleFilter === mg ? "is-active" : ""}`}
-                  onClick={() => setMuscleFilter(muscleFilter === mg ? null : mg)}
-                >
-                  {mg}
-                </button>
-              ))}
-            </span>
-          ))}
-        </div>
-
-        <div className="aes-list">
-          <div className="aes-section-rule">
-            <span>{sectionLabel}</span>
-            <div className="aes-section-line" />
-          </div>
-
-          {filteredExercises.map((ex, i) => {
-            const isSelected = selected.has(ex.id);
-            const count = usageCounts[ex.id] ?? 0;
-            return (
+        ))}
+      </div>
+      {/* A fixed height, so the sheet doesn't jump while searching. */}
+      <ul className="mx-1.5 mt-2 h-[46dvh] overflow-y-auto overscroll-contain">
+        {shown.map((e) => {
+          const on = selected.includes(e.id);
+          const count = uses[e.id] ?? 0;
+          return (
+            <li key={e.id} className="border-t border-line first:border-t-0">
               <button
                 type="button"
-                key={ex.id}
-                onClick={() => toggleSelect(ex.id)}
-                className={`aes-row ${isSelected ? "is-selected" : ""}`}
-                aria-pressed={isSelected}
+                aria-pressed={on}
+                onClick={() => toggle(e.id)}
+                className="flex min-h-[62px] w-full items-center gap-3 py-2 text-left"
               >
-                <span className="aes-row-num">{String(i + 1).padStart(2, "0")}</span>
-                <span className="aes-row-body">
-                  <span className="aes-row-name">
-                    {ex.name}
-                    {ex.isMainLift && <span className="aes-row-main" title="Main Lift">●</span>}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-t17 font-strong">{e.name}</span>
+                  <span className="block text-t15 text-soft">
+                    {e.primaryMuscles.join(', ')}
+                    {count > 0 && `. Done ${count === 1 ? 'once' : `${count} times`}`}
                   </span>
-                  <span className="aes-row-mg">{formatMuscles(ex)}</span>
                 </span>
-                <span className="aes-row-uses">
-                  {count > 0 ? `${count} ${count === 1 ? "time" : "times"}` : "—"}
-                </span>
-                <span className="aes-check" aria-hidden>
-                  {isSelected && (
-                    <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-                      <path
-                        d="M2 5.5l2.5 2.5 4.5-4.5"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  )}
+                <span
+                  aria-hidden="true"
+                  className={`grid size-7 shrink-0 place-items-center rounded-full ${on ? 'bg-ink text-white' : 'ring-[1.5px] ring-inset ring-edge'}`}
+                >
+                  {on && <Check size={16} strokeWidth={3} />}
                 </span>
               </button>
-            );
-          })}
-
-          {filteredExercises.length === 0 && (
-            <div className="aes-empty">No exercises found</div>
-          )}
-        </div>
-
-        <div className="aes-footer">
-          <button type="button" className="aes-cancel" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="aes-add"
-            onClick={selected.size > 0 ? handleAdd : undefined}
-            disabled={selected.size === 0}
-          >
-            {selected.size > 0 ? `Add Exercises (${selected.size})` : "Add Exercises"}
-          </button>
-        </div>
-      </div>
-    </>,
-    document.body,
+            </li>
+          );
+        })}
+        {shown.length === 0 && <li className="py-4 text-t17 text-ink-2">No exercise found.</li>}
+      </ul>
+      <Pill
+        className="mt-3 w-full"
+        disabled={selected.length === 0}
+        onClick={() => onAdd(ALL.filter((e) => selected.includes(e.id)))}
+      >
+        {selected.length < 2 ? 'Add exercise' : `Add ${selected.length} exercises`}
+      </Pill>
+    </BottomSheet>
   );
 }

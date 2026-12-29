@@ -20,3 +20,10 @@ Volume isn't a stand-in for progress: a lifter can hit MAV every week and still 
 - Volume tracking remains its own feature with its own UI (per-muscle-group sets/week vs MEV/MAV/MRV). Don't merge it into the progress chart.
 - PRs trigger UI flourishes on the Session Summary; they do not affect the slope or fatigue signals.
 - The Fatigue Signal is the only place where a *negative* trend has explicit semantics — surfaced as a deload suggestion, never as a "you're getting weaker" message.
+
+## Amendment (December 2026): what counts, and when to say something
+
+- One rule for every estimate the app shows (trend, new bests, projected maxes): a set counts when it has 1 to 10 reps and an RPE above 6. Easier and longer sets make the estimate too unreliable.
+- The period is chosen by the lifter: 4 weeks, 8 weeks or all. The change is the last top set minus the first within the period, in one rep range. This replaces "4 weeks or 6 sessions, whichever is more" and the slope.
+- Fewer than three points: "Too early to tell". Less than 2 kg: "No clear change". Half a point of RPE already moves an estimate by about 2 kg.
+- The Progress tab has no separate Accessory chart: each accessory is one line that compares the last two sessions.

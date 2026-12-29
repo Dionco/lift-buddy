@@ -1,193 +1,112 @@
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
 import { ReadinessCheckIn } from '@/types/training';
+import { BottomSheet, Pill } from './kit';
 
 interface ReadinessCheckProps {
   onSubmit: (readiness: ReadinessCheckIn) => void;
   onSkip: () => void;
+  onClose: () => void;
 }
 
-// Thresholds mirror docs/powerlifting-knowledge.md: sleep < 6h, energy ≤ 2,
-// soreness ≥ 4 each trigger a flag. The readout block reflects the user's
-// signals back to them and tells them how to scale the session.
-function interpret({ sleep, energy, soreness }: ReadinessCheckIn) {
-  const flags: string[] = [];
-  if (sleep < 6)
-    flags.push(`Sleep is low (${sleep}h). Consider cutting top-set intensity by ~5–10%.`);
-  if (energy <= 2)
-    flags.push(`Energy is low (${energy}/5). Cut total volume 20–30% — skip PRs.`);
-  if (soreness >= 4)
-    flags.push(
-      `High residual soreness (${soreness}/5). Reduce volume in the still-sore muscles, or shift the day.`,
-    );
-  if (flags.length === 0) {
-    return {
-      status: 'good' as const,
-      heading: 'Green light',
-      body: 'No fatigue flags. Train as prescribed — push the top set if it moves well.',
-    };
-  }
-  return {
-    status: 'flagged' as const,
-    heading: `${flags.length} signal${flags.length > 1 ? 's' : ''} flagged`,
-    body: flags.join(' '),
-  };
+const ENERGY = ['Flat', 'Low', 'OK', 'Good', 'Primed'];
+const SORENESS = ['None', 'Mild', 'Medium', 'Heavy', 'Acute'];
+
+/** Check-in before a session. It records, it doesn't advise (ADR-0002), and it
+ *  starts empty: a value the lifter didn't pick says nothing. */
+export function ReadinessCheck({ onSubmit, onSkip, onClose }: ReadinessCheckProps) {
+  const [sleep, setSleep] = useState<number | null>(null);
+  const [energy, setEnergy] = useState<number | null>(null);
+  const [soreness, setSoreness] = useState<number | null>(null);
+  const complete = sleep !== null && energy !== null && soreness !== null;
+
+  // The first tap lands on 7 hours, the middle of what people sleep.
+  const changeSleep = (by: number) =>
+    setSleep((s) => (s === null ? 7 : Math.min(12, Math.max(0, s + by))));
+
+  return (
+    <BottomSheet title="How are you feeling?" onClose={onClose} closeLabel="Back to today">
+      <p className="mx-1.5 mt-0.5 text-t15 text-soft">Only a note for later. It helps explain a good or bad day.</p>
+
+      <Question className="mt-[18px]" title="Sleep" detail="last night" />
+      <div className="flex items-center justify-between">
+        <SleepButton label="Less sleep" onClick={() => changeSleep(-0.5)}><Minus size={22} strokeWidth={2.4} /></SleepButton>
+        <span role="status" className={`text-t28 ${sleep === null ? 'text-soft' : ''}`}>
+          {sleep ?? '–'}
+          <span className="text-t17 font-normal tracking-normal text-soft"> {sleep === 1 ? 'hour' : 'hours'}</span>
+        </span>
+        <SleepButton label="More sleep" onClick={() => changeSleep(0.5)}><Plus size={22} strokeWidth={2.4} /></SleepButton>
+      </div>
+
+      <Question title="Energy" detail="right now" />
+      <Five name="Energy" labels={ENERGY} value={energy} onChange={setEnergy} />
+
+      <Question title="Soreness" detail="in the muscles you train" />
+      <Five name="Soreness" labels={SORENESS} value={soreness} onChange={setSoreness} />
+
+      <div className="mt-6 flex gap-2">
+        <Pill quiet onClick={onSkip} className="flex-1 !px-3">Start without it</Pill>
+        <Pill
+          disabled={!complete}
+          onClick={() => complete && onSubmit({ sleep, energy, soreness })}
+          className="flex-[1.15] !px-3"
+        >
+          Save and start
+        </Pill>
+      </div>
+    </BottomSheet>
+  );
 }
 
-interface ScaleBtnProps {
-  value: number;
-  label: string;
-  active: boolean;
-  lowFlag?: boolean;
-  onClick: (v: number) => void;
+function Question({ title, detail, className = 'mt-[22px]' }: { title: string; detail: string; className?: string }) {
+  return (
+    <h3 className={`mx-1.5 mb-2.5 text-t17 font-strong ${className}`}>
+      {title} <span className="font-normal text-soft">{detail}</span>
+    </h3>
+  );
 }
 
-function ScaleBtn({ value, label, active, lowFlag, onClick }: ScaleBtnProps) {
+function SleepButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
-      className={`rd-scale-btn ${active ? 'is-active' : ''} ${active && lowFlag ? 'is-low' : ''}`}
-      onClick={() => onClick(value)}
+      aria-label={label}
+      onClick={onClick}
+      className="grid h-[58px] w-[76px] touch-manipulation place-items-center rounded-box bg-box active:bg-track"
     >
-      <span>{value}</span>
-      <span className="lbl">{label}</span>
+      {children}
     </button>
   );
 }
 
-export function ReadinessCheck({ onSubmit, onSkip }: ReadinessCheckProps) {
-  const [sleep, setSleep] = useState(7);
-  const [energy, setEnergy] = useState(4);
-  const [soreness, setSoreness] = useState(2);
+interface FiveProps {
+  name: string;
+  labels: string[];
+  value: number | null;
+  onChange: (value: number) => void;
+}
 
-  const readout = interpret({ sleep, energy, soreness });
-
+function Five({ name, labels, value, onChange }: FiveProps) {
   return (
-    <div className="rd-backdrop" onClick={onSkip}>
-      <div className="rd-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="rd-grab" />
-
-        <div className="rd-head">
-          <div className="rd-eyebrow">Check-in · Before session</div>
-          <h2 className="rd-title">How are you feeling?</h2>
-          <p className="rd-sub">
-            Three quick reads. The session adjusts itself based on what you log.
-          </p>
-        </div>
-
-        <div className="rd-body">
-          {/* SLEEP — stepper */}
-          <div className="rd-group">
-            <div className="rd-group-head">
-              <div className="rd-group-lbl">
-                <span>Sleep</span>
-                <span className="ix">LAST NIGHT</span>
-              </div>
-              <div className="rd-group-val">
-                <span>{sleep}</span>
-                <span className="u">HRS</span>
-              </div>
-            </div>
-            <div className="rd-sleep">
-              <button
-                type="button"
-                className="rd-sleep-btn"
-                onClick={() => setSleep((s) => Math.max(4, +(s - 0.5).toFixed(1)))}
-                disabled={sleep <= 4}
-                aria-label="Less sleep"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </button>
-              <div className="rd-sleep-val">
-                <span className="v">{sleep}</span>
-                <span className="u">hrs</span>
-              </div>
-              <button
-                type="button"
-                className="rd-sleep-btn"
-                onClick={() => setSleep((s) => Math.min(10, +(s + 0.5).toFixed(1)))}
-                disabled={sleep >= 10}
-                aria-label="More sleep"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                </svg>
-              </button>
-            </div>
-            <div className="rd-sleep-scale">
-              <span>4 LOW</span>
-              <span>7 IDEAL</span>
-              <span>10 HIGH</span>
-            </div>
-          </div>
-
-          {/* ENERGY — 1..5 */}
-          <div className="rd-group">
-            <div className="rd-group-head">
-              <div className="rd-group-lbl">
-                <span>Energy</span>
-                <span className="ix">RIGHT NOW</span>
-              </div>
-              <div className="rd-group-val">
-                <span>{energy}</span>
-                <span className="u">/ 5</span>
-              </div>
-            </div>
-            <div className="rd-scale">
-              <ScaleBtn value={1} label="Flat" active={energy === 1} onClick={setEnergy} lowFlag />
-              <ScaleBtn value={2} label="Low" active={energy === 2} onClick={setEnergy} lowFlag />
-              <ScaleBtn value={3} label="OK" active={energy === 3} onClick={setEnergy} />
-              <ScaleBtn value={4} label="Good" active={energy === 4} onClick={setEnergy} />
-              <ScaleBtn value={5} label="Primed" active={energy === 5} onClick={setEnergy} />
-            </div>
-          </div>
-
-          {/* SORENESS — 1..5 */}
-          <div className="rd-group">
-            <div className="rd-group-head">
-              <div className="rd-group-lbl">
-                <span>Soreness</span>
-                <span className="ix">TRAINED MUSCLES</span>
-              </div>
-              <div className="rd-group-val">
-                <span>{soreness}</span>
-                <span className="u">/ 5</span>
-              </div>
-            </div>
-            <div className="rd-scale">
-              <ScaleBtn value={1} label="None" active={soreness === 1} onClick={setSoreness} />
-              <ScaleBtn value={2} label="Mild" active={soreness === 2} onClick={setSoreness} />
-              <ScaleBtn value={3} label="Mod" active={soreness === 3} onClick={setSoreness} />
-              <ScaleBtn value={4} label="Heavy" active={soreness === 4} onClick={setSoreness} lowFlag />
-              <ScaleBtn value={5} label="Acute" active={soreness === 5} onClick={setSoreness} lowFlag />
-            </div>
-          </div>
-
-          {/* READOUT */}
-          <div className={`rd-readout ${readout.status === 'flagged' ? 'is-flagged' : ''}`}>
-            <div className="rd-readout-head">
-              <span className="dot" />
-              <span>{readout.heading}</span>
-            </div>
-            <div className="rd-readout-body">{readout.body}</div>
-          </div>
-        </div>
-
-        <div className="rd-actions">
-          <button type="button" className="rd-act-secondary" onClick={onSkip}>
-            Skip
-          </button>
+    <div role="group" aria-label={name} className="flex gap-1.5">
+      {labels.map((label, i) => {
+        const on = value === i + 1;
+        return (
           <button
+            key={label}
             type="button"
-            className="rd-act-primary"
-            onClick={() => onSubmit({ sleep, energy, soreness })}
+            aria-pressed={on}
+            aria-label={`${name} ${i + 1}, ${label}`}
+            onClick={() => onChange(i + 1)}
+            className={`flex h-[62px] min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-px rounded-box ${
+              on ? 'bg-ink text-white' : 'bg-box active:bg-track'
+            }`}
           >
-            Save<span className="arrow">→</span>
+            <span className="text-t20">{i + 1}</span>
+            <span className={`text-t14 max-[359px]:text-[0.75rem] ${on ? '' : 'text-soft'}`}>{label}</span>
           </button>
-        </div>
-      </div>
+        );
+      })}
     </div>
   );
 }

@@ -1,196 +1,175 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTrainingStore, type ExerciseLogInput } from '@/store/useTrainingStore';
 import { ReadinessCheckIn, TrainingMaxes } from '@/types/training';
 import { isSameCalendarDay } from '@/lib/sameCalendarDay';
-import { BottomNav } from '@/components/BottomNav';
+import { getCurrentLocation } from '@/lib/programCursor';
+import { programRequiresTrainingMaxes } from '@/lib/loadCalc';
+import { dayLogs } from '@/lib/workoutPlan';
+import { BottomNav, type Tab } from '@/components/BottomNav';
 import { TrainTab } from '@/components/TrainTab';
 import { ProgressTab } from '@/components/ProgressTab';
 import { HistoryTab } from '@/components/HistoryTab';
+import { GuideTab } from '@/components/GuideTab';
 import { ProgramOverview } from '@/components/ProgramOverview';
 import { ReadinessCheck } from '@/components/ReadinessCheck';
 import { TrainingMaxesSetup } from '@/components/TrainingMaxesSetup';
 import { ActiveWorkout, type SessionStats } from '@/components/ActiveWorkout';
-import { WorkoutMiniBar } from '@/components/WorkoutMiniBar';
+import { SessionBar } from '@/components/SessionBar';
 import { SessionSummary } from '@/components/SessionSummary';
+import { Pill } from '@/components/kit';
 
-type Screen = 'tabs' | 'program' | 'maxes' | 'readiness' | 'workout' | 'summary';
+type Screen = 'tabs' | 'program' | 'summary';
+
+interface PendingStart {
+  name?: string;
+  dayId?: string;
+  exercises?: ExerciseLogInput[];
+}
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState<'train' | 'progress' | 'history'>('train');
-  const [screen, setScreen] = useState<Screen>('tabs');
-  // Pre-fill for the Training Maxes editor. Used when the lifter opens the
-  // editor in "Update" mode from ProgramOverview (vs blank first-time setup).
-  const [maxesInitial, setMaxesInitial] = useState<Partial<TrainingMaxes> | undefined>(undefined);
-  // When the workout screen is up, sessionMinimized=false shows the full session
-  // frame; true shows just the mini bar over the tab bar.
-  const [sessionMinimized, setSessionMinimized] = useState(false);
-  const { startSession, setReadiness, activeSession, cancelSession } = useTrainingStore();
+  const program = useTrainingStore((s) => s.program);
+  const trainingMaxes = useTrainingStore((s) => s.trainingMaxes);
+  const activeSession = useTrainingStore((s) => s.activeSession);
   const lastReadiness = useTrainingStore((s) => s.lastReadiness);
-  const [pendingStart, setPendingStart] = useState<{
-    name?: string;
-    dayId?: string;
-    exercises?: ExerciseLogInput[];
-  } | null>(null);
+  const { startSession, setReadiness, cancelSession, advanceProgramCursor } = useTrainingStore.getState();
 
-  // Stats reported by ActiveWorkout — keep the mini bar in sync.
+  const [activeTab, setActiveTab] = useState<Tab>('train');
+  const [screen, setScreen] = useState<Screen>('tabs');
+  // A running session covers every screen, unless it is minimised to a bar above
+  // the menu. It is saved, so it also comes back after iOS drops the app from memory.
+  const [minimized, setMinimized] = useState(false);
+  // A session that waits for its check-in.
+  const [pending, setPending] = useState<PendingStart | null>(null);
+  // Open when set; holds what to fill in beforehand.
+  const [maxesSheet, setMaxesSheet] = useState<Partial<TrainingMaxes> | null>(null);
   const [stats, setStats] = useState<SessionStats>({ doneSets: 0, totalSets: 0 });
 
-  const handleStartWorkout = (exercises?: ExerciseLogInput[], name?: string, dayId?: string) => {
-    // Same-day reuse: if the lifter already filled in Readiness today, don't
-    // re-prompt — start the Session and replay the saved check-in. The cancel
-    // path discards activeSession but `lastReadiness` is persisted on the
-    // store, so a cancel + restart on the same day flows straight to the
-    // workout screen.
+  // In braces: newer browsers return a promise here, which an effect must not.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab, screen]);
+
+  const location = getCurrentLocation(program);
+  const needsMaxes = trainingMaxes === null && programRequiresTrainingMaxes(program);
+  const editMaxes = () => setMaxesSheet(trainingMaxes ?? {});
+
+  const begin = ({ name, dayId, exercises }: PendingStart, readiness?: ReadinessCheckIn) => {
+    startSession(name, dayId, exercises);
+    if (readiness) setReadiness(readiness);
+    setPending(null);
+    setMinimized(false);
+  };
+
+  const start = (session: PendingStart) => {
+    // One check-in a day: starting again on the same day reuses it.
     if (lastReadiness && isSameCalendarDay(lastReadiness.timestamp, Date.now())) {
-      startSession(name, dayId, exercises);
-      setReadiness(lastReadiness.readiness);
-      setScreen('workout');
-      setSessionMinimized(false);
+      begin(session, lastReadiness.readiness);
+    } else {
+      setPending(session);
+    }
+  };
+
+  const startToday = () => {
+    if (!location) return;
+    if (needsMaxes) {
+      editMaxes();
       return;
     }
-    setPendingStart({ name, dayId, exercises });
-    setScreen('readiness');
+    const { day, week } = location;
+    start({ name: `Week ${week.weekNumber} · ${day.name}`, dayId: day.id, exercises: dayLogs(day) });
   };
-
-  const handleReadinessSubmit = (readiness: ReadinessCheckIn) => {
-    startSession(pendingStart?.name, pendingStart?.dayId, pendingStart?.exercises);
-    setReadiness(readiness);
-    setPendingStart(null);
-    setScreen('workout');
-    setSessionMinimized(false);
-  };
-
-  const handleReadinessSkip = () => {
-    startSession(pendingStart?.name, pendingStart?.dayId, pendingStart?.exercises);
-    setPendingStart(null);
-    setScreen('workout');
-    setSessionMinimized(false);
-  };
-
-  const handleFinish = () => {
-    setSessionMinimized(false);
-    setScreen('summary');
-  };
-
-  const handleCancelWorkout = () => {
-    cancelSession();
-    setSessionMinimized(false);
-    setScreen('tabs');
-  };
-
-  const handleSummaryClose = () => {
-    setScreen('tabs');
-  };
-
-  if (screen === 'readiness') {
-    return (
-      <ReadinessCheck onSubmit={handleReadinessSubmit} onSkip={handleReadinessSkip} />
-    );
-  }
 
   if (screen === 'summary' && activeSession) {
     return (
       <SessionSummary
         session={{ ...activeSession, endTime: Date.now() }}
-        onClose={handleSummaryClose}
-        onProgramComplete={(projection) => {
-          // Lifter chose "project new Training Maxes & restart" — both the
-          // session-save and program-restart have already been applied by
-          // SessionSummary. We just route to the editor with the projection
-          // pre-filled, so the lifter can sanity-check and save.
-          setMaxesInitial(projection);
-          setScreen('maxes');
-        }}
-      />
-    );
-  }
-
-  if (screen === 'program') {
-    return (
-      <ProgramOverview
         onBack={() => setScreen('tabs')}
-        onRestart={() => {
-          // Restart clears Training Maxes (see store.restartProgram), so the
-          // editor opens blank and the lifter enters fresh post-block numbers.
-          setMaxesInitial(undefined);
-          setScreen('maxes');
-        }}
-        onUpdateMaxes={(initial) => {
-          setMaxesInitial(initial);
-          setScreen('maxes');
+        onClose={() => setScreen('tabs')}
+        onProgramComplete={(projection) => {
+          // SessionSummary has saved the session and restarted the program. The
+          // lifter checks the projected maxes before they count.
+          setMaxesSheet(projection);
+          setScreen('tabs');
         }}
       />
     );
   }
 
-  if (screen === 'maxes') {
-    return (
-      <TrainingMaxesSetup
-        initial={maxesInitial}
-        onSubmit={() => {
-          setMaxesInitial(undefined);
-          setScreen('tabs');
-        }}
-        onCancel={() => {
-          setMaxesInitial(undefined);
-          setScreen('tabs');
-        }}
-      />
-    );
-  }
+  const restDay = location?.day.exercises.length === 0;
 
   return (
-    <div className="min-h-screen bg-background">
-      {activeTab === 'train' && (
-        <TrainTab
-          onStartEmpty={() => handleStartWorkout()}
-          onStartToday={(exercises, name, dayId) => handleStartWorkout(exercises, name, dayId)}
-          onViewProgram={() => setScreen('program')}
-          onSetupMaxes={() => {
-            setMaxesInitial(undefined);
-            setScreen('maxes');
+    <>
+      {screen === 'program' ? (
+        <ProgramOverview
+          onBack={() => setScreen('tabs')}
+          onRestart={() => {
+            setScreen('tabs');
+            setMaxesSheet({});
           }}
-          onUpdateMaxes={(initial) => {
-            setMaxesInitial(initial);
-            setScreen('maxes');
-          }}
+          onChangeMaxes={editMaxes}
         />
-      )}
-      {activeTab === 'progress' && <ProgressTab />}
-      {activeTab === 'history' && <HistoryTab />}
-      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+      ) : (
+        <>
+          {activeTab === 'train' && (
+            <TrainTab
+              sessionRunning={activeSession !== null}
+              onStartEmpty={() => start({})}
+              onViewProgram={() => setScreen('program')}
+              onSetMaxes={editMaxes}
+            />
+          )}
+          {activeTab === 'progress' && <ProgressTab />}
+          {activeTab === 'history' && <HistoryTab />}
+          {activeTab === 'guide' && <GuideTab />}
 
-      {/* MINI BAR — shown when the active session is minimized */}
-      {screen === 'workout' && activeSession && (
-        <WorkoutMiniBar
-          workoutName={activeSession.workoutName}
-          startTime={activeSession.startTime}
-          currentExerciseName={stats.currentExerciseName}
-          doneSets={stats.doneSets}
-          totalSets={stats.totalSets}
-          visible={sessionMinimized}
-          onResume={() => setSessionMinimized(false)}
-          onCancel={handleCancelWorkout}
-        />
+          <BottomNav activeTab={activeTab} onTabChange={setActiveTab}>
+            {activeSession ? (
+              <SessionBar
+                startTime={activeSession.startTime}
+                doneSets={stats.doneSets}
+                totalSets={stats.totalSets}
+                onResume={() => setMinimized(false)}
+              />
+            ) : activeTab === 'train' && location ? (
+              <Pill onClick={restDay ? advanceProgramCursor : startToday} className="!min-h-[60px]">
+                {restDay ? 'Go to the next day' : 'Start session'}
+              </Pill>
+            ) : null}
+          </BottomNav>
+        </>
       )}
 
       {/* The session stays mounted while minimised; `invisible` also takes its
           controls out of reach of keyboards and screen readers. */}
-      {screen === 'workout' && activeSession && (
+      {activeSession && (
         <div
           className={`fixed inset-0 z-[60] flex flex-col bg-white pt-[env(safe-area-inset-top)] transition-[transform,visibility] duration-300 motion-reduce:transition-none ${
-            sessionMinimized ? 'invisible translate-y-full' : ''
+            minimized ? 'invisible translate-y-full' : ''
           }`}
         >
           <ActiveWorkout
-            onFinish={handleFinish}
-            onMinimize={() => setSessionMinimized(true)}
-            onDiscard={handleCancelWorkout}
+            onFinish={() => {
+              setMinimized(false);
+              setScreen('summary');
+            }}
+            onMinimize={() => setMinimized(true)}
+            onDiscard={cancelSession}
             onStatsChange={setStats}
           />
         </div>
       )}
-    </div>
+
+      {pending && (
+        <ReadinessCheck
+          onSubmit={(readiness) => begin(pending, readiness)}
+          onSkip={() => begin(pending)}
+          onClose={() => setPending(null)}
+        />
+      )}
+      {maxesSheet && (
+        <TrainingMaxesSetup initial={maxesSheet} onSubmit={() => setMaxesSheet(null)} onCancel={() => setMaxesSheet(null)} />
+      )}
+    </>
   );
 };
 

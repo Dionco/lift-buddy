@@ -296,8 +296,8 @@ export function migrate(persistedState: unknown, version: number): TrainingState
     if (s.restEndsAt === undefined) s.restEndsAt = null;
     delete s.restTimerDuration;
   }
-  if (version < 10) {
-    // v10: the program itself is persisted, so new fields and rewritten notes in
+  if (version < 11) {
+    // v10, v11: the program itself is persisted, so new fields and rewritten notes in
     // the template only reach existing lifters if we copy them in. The lifter
     // can't edit the program; only the cursor is theirs.
     const p = state.program as Program | undefined;
@@ -557,7 +557,7 @@ export const useTrainingStore = create<TrainingState>()(
     }),
     {
       name: 'training-store',
-      version: 10,
+      version: 11,
       migrate: (persistedState, version) => migrate(persistedState, version),
     }
   )

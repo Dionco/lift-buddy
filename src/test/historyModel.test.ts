@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHistoryModel } from '@/lib/historyModel';
+import { buildHistoryModel, sessionTitle } from '@/lib/historyModel';
 import { EXERCISES } from '@/data/exerciseLibrary';
 import { Exercise, Session, SetLog } from '@/types/training';
 
@@ -34,11 +34,19 @@ describe('buildHistoryModel', () => {
     expect(lifts[0].top.weight).toBe(110);
   });
 
-  it('does not call a session fatigued because its back-off sets are lighter', () => {
+  it('leaves easy and long sets out of the bests', () => {
     const model = buildHistoryModel([
       session('a', 1, [[EXERCISES.squat, [set(140, 5, 8)]]]),
-      session('b', 5, [[EXERCISES.squat, [set(150, 5, 9)]], [EXERCISES.squat, [set(120, 5, 9)]]]),
+      session('b', 5, [[EXERCISES.squat, [set(150, 5, 6)]]]),
+      session('c', 9, [[EXERCISES.squat, [set(130, 12, 9)]]]),
     ]);
-    expect(model.get('b')!.fatigued).toBe(false);
+    expect(model.get('b')!.prs).toEqual([]);
+    expect(model.get('c')!.prs).toEqual([]);
   });
+});
+
+it('sessionTitle drops the week and the day number', () => {
+  expect(sessionTitle('Week 2 · Day 1 — Squat + Bench')).toBe('Squat + Bench');
+  expect(sessionTitle('Week 2 · Rest')).toBe('Rest');
+  expect(sessionTitle(undefined)).toBe('Workout');
 });

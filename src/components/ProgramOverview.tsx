@@ -1,353 +1,192 @@
 import { useState } from 'react';
+import { Check, ChevronDown, ChevronLeft } from 'lucide-react';
 import { useTrainingStore } from '@/store/useTrainingStore';
-import {
-  ProgramBlock,
-  ProgramDay,
-  ProgramExercise,
-  ProgramWeek,
-  TrainingMaxes,
-} from '@/types/training';
+import { ProgramWeek } from '@/types/training';
 import { isCursor, isPast } from '@/lib/programCursor';
-import { formatMuscles } from '@/lib/muscleLabels';
-import { calculatePrescribedWeight } from '@/lib/loadCalc';
+import { buildSlots, dayLogs, daySummary, dayTitle, formatKg } from '@/lib/workoutPlan';
+import { BottomSheet, Pill, SmallButton, WeekBar } from './kit';
 
 interface ProgramOverviewProps {
   onBack: () => void;
-  /** Restart from Week 1 Day 1 + clear Training Maxes so the lifter enters
-   *  fresh post-block numbers. */
+  /** After a restart: Training Maxes are cleared, so the lifter sets new ones. */
   onRestart: () => void;
-  /** Open the Training Maxes editor pre-filled with current values — touches
-   *  maxes only, cursor untouched. */
-  onUpdateMaxes: (initial: Partial<TrainingMaxes>) => void;
+  onChangeMaxes: () => void;
 }
 
-const PHASE_META: Record<string, { label: string; tone: string }> = {
-  Volume:        { label: 'Accumulation',   tone: 'Build muscle, refine technique, manage fatigue' },
-  Strength:      { label: 'Intensification', tone: 'Heavier loads, lower rep ranges, sharpen output' },
-  Peaking:       { label: 'Realization',    tone: 'Express strength on the competition lifts' },
-  Recovery:      { label: 'Deload',         tone: 'Strategic backoff to dissipate fatigue' },
-  'General Prep':{ label: 'Accumulation',   tone: 'Build muscle, refine technique, manage fatigue' },
-  Intensity:     { label: 'Intensification', tone: 'Heavier loads, lower rep ranges, sharpen output' },
-  'Max Effort':  { label: 'Realization',    tone: 'Express strength on the competition lifts' },
-};
+interface DayRef { block: number; week: number; day: number }
 
-interface DayCoord { bi: number; wi: number; di: number }
+export function ProgramOverview({ onBack, onRestart, onChangeMaxes }: ProgramOverviewProps) {
+  const program = useTrainingStore((s) => s.program);
+  const maxes = useTrainingStore((s) => s.trainingMaxes);
+  const setProgramCursor = useTrainingStore((s) => s.setProgramCursor);
+  const restartProgram = useTrainingStore((s) => s.restartProgram);
+  const [openDay, setOpenDay] = useState<DayRef | null>(null);
+  const [restarting, setRestarting] = useState(false);
 
-export function ProgramOverview({ onBack, onRestart, onUpdateMaxes }: ProgramOverviewProps) {
-  const { program, setProgramCursor, restartProgram, trainingMaxes } = useTrainingStore();
-  const [focusedBlockIdx, setFocusedBlockIdx] = useState(program.currentBlockIndex);
-  const [focusedDay, setFocusedDay] = useState<DayCoord | null>(null);
-
-  const handleRestart = () => {
-    if (
-      window.confirm(
-        'Restart program from Week 1, Day 1? Your past sessions stay in history, but the cursor resets and you will be asked for fresh Training Maxes.',
-      )
-    ) {
-      restartProgram();
-      onRestart();
-    }
-  };
-
-  const block = program.blocks[focusedBlockIdx];
-  const phase = PHASE_META[block.focus] ?? { label: block.focus, tone: '' };
-  const totalWeeks = program.blocks.reduce((s, b) => s + b.weeks.length, 0);
-  const completedWeeks =
-    program.blocks
-      .slice(0, program.currentBlockIndex)
-      .reduce((s, b) => s + b.weeks.length, 0) + program.currentWeekIndex;
-
-  const handleJump = (coord: DayCoord) => {
-    setProgramCursor(coord.bi, coord.wi, coord.di);
-    setFocusedDay(null);
-    onBack();
-  };
+  const [name, about = ''] = program.name.split(' · ');
+  const weeks = program.blocks.flatMap((b, block) => b.weeks.map((week, i) => ({ week, block, index: i })));
+  const now = weeks.find((w) => w.block === program.currentBlockIndex && w.index === program.currentWeekIndex);
 
   return (
-    <div className="program-view">
-      <header className="pv-header">
-        <button type="button" className="pv-back" onClick={onBack} aria-label="Back">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <path
-              d="M12 4l-6 6 6 6"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <div>
-          <div className="pv-eyebrow">Program</div>
-          <h1 className="pv-title">{program.name}</h1>
-        </div>
-      </header>
+    <main className="mx-auto max-w-[480px] px-5 pb-[max(34px,env(safe-area-inset-bottom))] pt-[max(6px,env(safe-area-inset-top))]">
+      <button type="button" aria-label="Back" onClick={onBack} className="-ml-3 grid size-11 place-items-center">
+        <ChevronLeft size={24} strokeWidth={2.2} />
+      </button>
+      <h1 className="mt-0.5 text-t36">{name}</h1>
+      <p className="mt-1.5 text-t15 text-soft">
+        {[about.replace('6-Week P', '6-week p'), now && `week ${now.week.weekNumber} of ${weeks.length}`].filter(Boolean).join(', ')}
+      </p>
+      <WeekBar program={program} />
 
-      <div className="pv-timeline">
-        <div className="pv-timeline-rule">
-          {program.blocks.map((b, i) => {
-            const isPast = i < program.currentBlockIndex;
-            const isCurrent = i === program.currentBlockIndex;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                className={`pv-tl-seg ${isPast ? 'is-past' : ''} ${isCurrent ? 'is-current' : ''} ${i === focusedBlockIdx ? 'is-focused' : ''}`}
-                style={{ flex: b.weeks.length }}
-                onClick={() => setFocusedBlockIdx(i)}
-              >
-                <span className="pv-tl-seg-label">B{i + 1}</span>
-                <span className="pv-tl-seg-fill" />
-                {isCurrent && (
-                  <span
-                    className="pv-tl-cursor"
-                    style={{
-                      left: `${((program.currentWeekIndex + 0.5) / b.weeks.length) * 100}%`,
-                    }}
-                  >
-                    <span className="pv-tl-cursor-dot" />
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      <section className="mt-6 rounded-box bg-box py-3.5 pl-4 pr-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-t20">Training maxes</h2>
+          <button type="button" onClick={onChangeMaxes} className="min-h-11 px-2.5 text-t15 font-strong">
+            {maxes ? 'Change' : 'Set'}
+          </button>
         </div>
-        <div className="pv-timeline-scale">
-          <span>Week 1</span>
-          <span className="pv-tl-progress">
-            <span className="pv-tl-progress-num">{completedWeeks + 1}</span>
-            <span className="pv-tl-progress-of"> / {totalWeeks}</span>
-          </span>
-          <span>Week {totalWeeks}</span>
-        </div>
-      </div>
+        {maxes && (
+          <dl className="mt-1 flex gap-2">
+            {([['Squat', maxes.squat], ['Bench', maxes.bench], ['Deadlift', maxes.deadlift]] as const).map(([lift, kg]) => (
+              <div key={lift} className="flex-1">
+                <dt className="text-t15 text-soft">{lift}</dt>
+                <dd className="whitespace-nowrap text-t24">
+                  {formatKg(kg)}
+                  <span className="text-t15 font-normal tracking-normal text-soft"> kg</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <p className="mr-2 mt-2.5 text-t15 text-soft">All planned weights come from these.</p>
+      </section>
 
-      <div className="pv-block-head">
-        <div className="pv-block-meta">
-          <span className="pv-block-num">Block {focusedBlockIdx + 1}</span>
-          <span className="pv-block-dot">·</span>
-          <span className="pv-block-phase">{phase.label}</span>
-          {focusedBlockIdx === program.currentBlockIndex && (
-            <span className="pv-active-pill">Active</span>
-          )}
-        </div>
-        <h2 className="pv-block-name">{block.name}</h2>
-        {phase.tone && <p className="pv-block-tone">{phase.tone}</p>}
-      </div>
-
-      <div className="pv-grid">
-        {block.weeks.map((week, wi) => (
-          <WeekRow
-            key={week.id}
-            week={week}
-            block={block}
-            blockIdx={focusedBlockIdx}
-            weekIdx={wi}
-            program={program}
-            onPickDay={(coord) => setFocusedDay(coord)}
-          />
+      <ol className="mt-5">
+        {weeks.map(({ week, block, index }) => (
+          <WeekItem key={week.id} week={week} block={block} index={index} onOpenDay={(day) => setOpenDay({ block, week: index, day })} />
         ))}
-      </div>
+      </ol>
+      <SmallButton className="mt-5" onClick={() => setRestarting(true)}>Restart program</SmallButton>
 
-      <div className="pv-actions">
-        <button
-          type="button"
-          className="pv-action"
-          onClick={() => onUpdateMaxes(trainingMaxes ?? {})}
-          disabled={trainingMaxes === null}
-        >
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
-            <path
-              d="M2.5 11.5L5 14l8.5-8.5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M10 2.5l3.5 3.5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
-          Update Training Maxes
-        </button>
-        <button type="button" className="pv-action pv-action--restart" onClick={handleRestart}>
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
-            <path
-              d="M3 8a5 5 0 1 1 1.5 3.5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-            <path d="M3 4v3.5H6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Restart program
-        </button>
-      </div>
-
-      {focusedDay && (
-        <DayFocusSheet
-          coord={focusedDay}
-          onClose={() => setFocusedDay(null)}
-          onJump={handleJump}
+      {openDay && (
+        <DaySheet
+          at={openDay}
+          onClose={() => setOpenDay(null)}
+          onTrain={() => {
+            setProgramCursor(openDay.block, openDay.week, openDay.day);
+            onBack();
+          }}
         />
       )}
-    </div>
-  );
-}
-
-interface WeekRowProps {
-  week: ProgramWeek;
-  block: ProgramBlock;
-  blockIdx: number;
-  weekIdx: number;
-  program: ReturnType<typeof useTrainingStore.getState>['program'];
-  onPickDay: (coord: DayCoord) => void;
-}
-
-function WeekRow({ week, blockIdx, weekIdx, program, onPickDay }: WeekRowProps) {
-  const isCurrentWeek =
-    blockIdx === program.currentBlockIndex && weekIdx === program.currentWeekIndex;
-  return (
-    <div className={`pv-week ${isCurrentWeek ? 'is-current' : ''}`}>
-      <div className="pv-week-rail">
-        <div className="pv-week-label">
-          <span className="pv-week-w">W</span>
-          <span className="pv-week-num">{week.weekNumber}</span>
-        </div>
-        <div className="pv-week-line" />
-      </div>
-      <div className="pv-week-days">
-        {week.days.map((d, di) => {
-          const cursorHere = isCursor(program, blockIdx, weekIdx, di);
-          const past = isPast(program, blockIdx, weekIdx, di);
-          const main = d.exercises.find((pe) => pe.exercise.isMainLift);
-          const setCount = d.exercises.reduce((s, pe) => s + pe.prescription.sets, 0);
-          const cleanName = d.name.replace(/^Day\s*\d+\s*[—-]\s*/, '');
-          return (
-            <button
-              key={d.id}
-              type="button"
-              className={`pv-day ${cursorHere ? 'is-cursor' : ''} ${past ? 'is-past' : ''}`}
-              onClick={() => onPickDay({ bi: blockIdx, wi: weekIdx, di })}
-            >
-              <div className="pv-day-num">D{di + 1}</div>
-              <div className="pv-day-body">
-                <div className="pv-day-name">{cleanName}</div>
-                <div className="pv-day-meta">
-                  {main ? (
-                    <span className="pv-day-main">{main.exercise.name}</span>
-                  ) : (
-                    <span className="pv-day-main pv-day-main--accessory">Accessories</span>
-                  )}
-                  <span className="pv-day-sep">·</span>
-                  <span>{setCount} sets</span>
-                </div>
-              </div>
-              {cursorHere && <span className="pv-day-here">YOU ARE HERE</span>}
-              {past && (
-                <span className="pv-day-tick">
-                  <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-                    <path
-                      d="M2 5.5l2.5 2.5 4.5-4.5"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-interface DayFocusSheetProps {
-  coord: DayCoord;
-  onClose: () => void;
-  onJump: (coord: DayCoord) => void;
-}
-
-function DayFocusSheet({ coord, onClose, onJump }: DayFocusSheetProps) {
-  const { program, trainingMaxes, loadingIncrement } = useTrainingStore();
-  const day: ProgramDay = program.blocks[coord.bi].weeks[coord.wi].days[coord.di];
-  const cursorHere = isCursor(program, coord.bi, coord.wi, coord.di);
-  const cleanName = day.name.replace(/^Day\s*\d+\s*[—-]\s*/, '');
-  return (
-    <div className="dfs-backdrop" onClick={onClose}>
-      <div className="dfs-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="dfs-grab" />
-        <div className="dfs-head">
-          <div>
-            <div className="dfs-eyebrow">
-              Block {coord.bi + 1} · Week {program.blocks[coord.bi].weeks[coord.wi].weekNumber} · Day {coord.di + 1}
-            </div>
-            <h2 className="dfs-name">{cleanName}</h2>
+      {restarting && (
+        <BottomSheet title="Restart the program?" onClose={() => setRestarting(false)}>
+          <p className="mx-1.5 mb-[22px] mt-1 text-t17 !leading-normal text-ink-2">
+            You go back to week 1, day 1, and set new training maxes. Your past sessions stay in History.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Pill onClick={() => setRestarting(false)}>Keep going</Pill>
+            <Pill quiet onClick={() => { restartProgram(); onRestart(); }}>Restart from week 1</Pill>
           </div>
-          <button type="button" className="dfs-close" onClick={onClose} aria-label="Close">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-        <div className="dfs-list">
-          {day.exercises.map((pe: ProgramExercise, idx: number) => {
-            const weight = calculatePrescribedWeight(
-              pe.prescription,
-              pe.exercise,
-              trainingMaxes,
-              loadingIncrement,
-            );
+        </BottomSheet>
+      )}
+    </main>
+  );
+}
+
+interface WeekItemProps {
+  week: ProgramWeek;
+  block: number;
+  index: number;
+  onOpenDay: (day: number) => void;
+}
+
+function WeekItem({ week, block, index, onOpenDay }: WeekItemProps) {
+  const program = useTrainingStore((s) => s.program);
+  const isNow = block === program.currentBlockIndex && index === program.currentWeekIndex;
+  const [open, setOpen] = useState(isNow);
+  const done = week.days.filter((_, d) => isPast(program, block, index, d)).length;
+  const progress = `${done} of ${week.days.length} days done`;
+
+  return (
+    <li className="border-t border-line first:border-t-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-[68px] w-full items-center gap-3 py-2 text-left"
+      >
+        <span className="flex-1">
+          <span className="block text-t20">Week {week.weekNumber}</span>
+          <span className="block text-t15 text-soft">{done > 0 || isNow ? progress : week.summary ?? progress}</span>
+        </span>
+        <ChevronDown size={20} strokeWidth={2.2} className={`text-soft transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <ol className="pb-1.5">
+          {week.days.map((day, d) => {
+            const today = isCursor(program, block, index, d);
             return (
-              <div key={`${pe.exercise.id}-${idx}`} className="dfs-row">
-                <div className="dfs-row-num">{String(idx + 1).padStart(2, '0')}</div>
-                <div className="dfs-row-body">
-                  <div className="dfs-row-name">
-                    {pe.exercise.name}
-                    {pe.exercise.isMainLift && (
-                      <span className="dfs-main-mark" title="Main Lift">●</span>
-                    )}
-                  </div>
-                  <div className="dfs-row-mg">{formatMuscles(pe.exercise)}</div>
-                  {pe.prescription.notes && (
-                    <div className="dfs-row-mg" style={{ marginTop: 4, fontStyle: 'italic' }}>
-                      {pe.prescription.notes}
-                    </div>
-                  )}
-                </div>
-                <div className="dfs-row-rx">
-                  <span className="dfs-rx-sets">{pe.prescription.sets}</span>
-                  <span className="dfs-rx-x">×</span>
-                  <span className="dfs-rx-reps">{pe.prescription.reps}</span>
-                  {pe.prescription.rpeTarget != null && (
-                    <span className="dfs-rx-rpe">@{pe.prescription.rpeTarget}</span>
-                  )}
-                  {pe.prescription.loadPercentage != null && (
-                    <span className="dfs-rx-rpe">@{pe.prescription.loadPercentage}%</span>
-                  )}
-                  {weight != null && (
-                    <span className="dfs-rx-load">
-                      {weight}
-                      <span className="u">kg</span>
+              <li key={day.id} className="border-t border-line">
+                <button type="button" onClick={() => onOpenDay(d)} className="flex min-h-[68px] w-full items-start gap-3 py-[11px] text-left">
+                  <span className={`w-5 text-t17 ${today ? 'font-strong' : 'text-soft'}`}>{d + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-t17 font-strong">{dayTitle(day)}</span>
+                    <span className="block text-t15 text-soft">
+                      {today && <strong className="font-strong text-clay">Today. </strong>}
+                      {daySummary(day)}
+                    </span>
+                  </span>
+                  {isPast(program, block, index, d) && (
+                    <span role="img" aria-label="Done" className="self-center text-soft">
+                      <Check size={20} strokeWidth={2.4} />
                     </span>
                   )}
-                </div>
-              </div>
+                </button>
+              </li>
             );
           })}
-        </div>
-        <div className="dfs-actions">
-          <button type="button" className="btn-primary" onClick={() => onJump(coord)}>
-            {cursorHere ? 'Start this Session' : 'Switch Cursor → Train this Day'}
-          </button>
-        </div>
-      </div>
-    </div>
+        </ol>
+      )}
+    </li>
+  );
+}
+
+function DaySheet({ at, onClose, onTrain }: { at: DayRef; onClose: () => void; onTrain: () => void }) {
+  const { program, sessions, trainingMaxes, loadingIncrement } = useTrainingStore();
+  const week = program.blocks[at.block].weeks[at.week];
+  const day = week.days[at.day];
+  const isToday = isCursor(program, at.block, at.week, at.day);
+  const slots = buildSlots({
+    logs: dayLogs(day),
+    day,
+    sessions,
+    trainingMaxes,
+    loadingIncrement,
+  });
+  return (
+    <BottomSheet title={dayTitle(day)} onClose={onClose}>
+      <p className="mx-1.5 mt-0.5 text-t15 text-soft">Week {week.weekNumber}, day {at.day + 1} of {week.days.length}</p>
+      <ul className="mx-1.5 mt-2">
+        {slots.map((slot) => (
+          <li key={slot.log.id} className="flex min-h-[62px] items-center gap-3 border-t border-line py-2 first:border-t-0">
+            <span className="min-w-0 flex-1">
+              <span className="block text-t17 font-strong">{slot.exercise.name}</span>
+              <span className="block text-t15 text-soft">{slot.plan}</span>
+              {slot.note && <span className="mt-[3px] block text-t15 [text-wrap:pretty]">{slot.note}</span>}
+            </span>
+            {slot.planWeight != null && (
+              <span className="whitespace-nowrap text-t20">
+                {formatKg(slot.planWeight)}
+                <span className="text-t15 font-normal tracking-normal text-soft"> kg</span>
+              </span>
+            )}
+          </li>
+        ))}
+        {slots.length === 0 && <li className="py-3 text-t17 text-ink-2">Nothing planned. Rest, or move a little.</li>}
+      </ul>
+      <Pill className="mt-4 w-full" onClick={isToday ? onClose : onTrain}>
+        {isToday ? 'This is today' : 'Make this today'}
+      </Pill>
+    </BottomSheet>
   );
 }

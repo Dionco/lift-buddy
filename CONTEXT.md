@@ -35,7 +35,7 @@ _Avoid_: target, plan
 **Session**:
 A record of what the lifter actually did in one workout — logged sets, **Readiness** check-in, and any notes. Optionally tied to a programmed **Day** via `programDayId`. A Session describes reality; it does not enforce the program.
 
-A Session reaches the persisted `sessions[]` list **only** when the lifter taps **Finish** (which routes through the **Session Summary**). Tapping **Cancel** discards the in-progress Session — including any sets logged so far. The lifter who walks away from a partial workout but wants to keep the record must tap Finish, even on an incomplete Session. This is intentional: the act of saving is explicit, never implicit.
+A Session reaches the persisted `sessions[]` list **only** when the lifter taps **Finish** (which routes through the **Session Summary**). Choosing **Discard this workout** (under Finish) discards the in-progress Session — including any sets logged so far. The lifter who walks away from a partial workout but wants to keep the record must tap Finish, even on an incomplete Session. This is intentional: the act of saving is explicit, never implicit.
 
 At Finish time, the Session is normalised before it lands in `sessions[]`: pre-allocated placeholder rows the lifter never logged are dropped (`completed: false && weight === 0`), and **ExerciseLogs** whose `sets[]` ends up empty after that strip are dropped as well. This keeps the "absence is the signal" invariant at both the **Set** and the **ExerciseLog** layer (see ADR-0005, ADR-0006).
 _Avoid_: workout (when referring to logged data — see ambiguity below)
@@ -110,7 +110,7 @@ _Avoid_: 1RM (means tested max), working max (overloaded with **Working Sets**),
 
 **Progress Signal**:
 The canonical answer to "is the lifter getting stronger on this exercise?" Differs by exercise type:
-- **Main Lifts**: positive slope of top-set **e1RM** within a comparable rep range (e.g. all 3–5-rep top sets) over the trailing window (default: 4 weeks or last 6 sessions, whichever is more).
+- **Main Lifts**: change in top-set **e1RM** within a comparable rep range (1–5, 6–10 or 11+ reps), from the first to the last Session in the chosen period (4 weeks, 8 weeks or all). Needs at least three Sessions; less than 2 kg is no clear change. Sets at RPE 6 or below, or above 10 reps, are left out (see ADR-0008).
 - **Accessories**: **Double Progression** — did the lifter add reps within the prescribed rep range, or add load after hitting the top of the range, since the last session for this exercise?
 
 _Avoid_: progress (when ambiguous with general progression talk)
@@ -119,7 +119,7 @@ _Avoid_: progress (when ambiguous with general progression talk)
 The standard accessory progress rule: pick a rep range (e.g. 8–12). Each session, add reps until hitting the top of the range. Once **all** prescribed sets hit the top of the range at an RPE **at or below** the prescription's `rpeTarget`, add load and drop back to the bottom of the range. The progress signal for accessories. See ADR-0011 for the strict-rule rationale.
 
 **Personal Record (PR)**:
-A new all-time-high top-set **e1RM** for an exercise (any rep range). Celebratory; surfaced in the Session Summary as a flourish. Independent of the **Progress Signal** — a PR is a moment, the slope is a trend. Tracked for every exercise but rep-range caveats apply (a 10-rep PR and a 3-rep PR are different milestones).
+A new all-time-high top-set **e1RM** for a Main Lift (any rep range), from a set that counts for an estimate. Called "new best" in the app. Celebratory; surfaced in the Session Summary and in History. Independent of the **Progress Signal** — a PR is a moment, the slope is a trend. Rep-range caveats apply (a 10-rep PR and a 3-rep PR are different milestones).
 
 **Volume**:
 Sum of working sets per muscle group per week, where a working set is `RPE ≥ 7` (warmups excluded). Not the canonical progress signal — instead, a recoverability metric measured against **MEV / MAV / MRV** landmarks per muscle group. Compound lifts contribute to **each of their primary muscles** (a Squat working set counts toward both Quads and Glutes; a Bench working set counts toward Chest, Front Delts, and Triceps). Secondary muscles — stabilisers and supporting movers — are displayed on the exercise but do **not** count toward weekly volume; the band thresholds are calibrated against direct/primary stimulus only.
@@ -132,7 +132,7 @@ Per muscle group thresholds, per Mike Israetel:
 - **MAV** (Maximum Adaptive Volume): the optimal range for most progress
 - **MRV** (Maximum Recoverable Volume): the ceiling beyond which recovery is compromised
 
-Drives the Progress tab's per-muscle-group color coding (grey = below MEV, green = MEV–MAV, amber = approaching MRV). Numeric ranges per muscle group live in `docs/powerlifting-knowledge.md`, not in the type system.
+The Progress tab marks the MEV–MAV range on each muscle's bar and says whether the week is below, in or above it. Numeric ranges per muscle group live in `docs/powerlifting-knowledge.md`, not in the type system.
 
 **Fatigue Signal**:
 Evidence the lifter is accumulating chronic fatigue and may need a deload. Operational rule: top-set e1RM declines on a Main Lift across **3+ consecutive sessions** (in a comparable rep range), or RPE drift on the same load/reps. Triggers a deload suggestion, not an automatic action — the lifter decides.
@@ -175,7 +175,7 @@ _Avoid_: tired, burnout
 > **Domain expert:** "Three logged exercises: leg press, RDL, leg curl, plus the curls as a **Bonus Exercise**. Squat is a **Prescribed-but-Skipped Exercise** — the Summary shows it as 'prescribed but not done', but we don't store any fake squat sets. The Session is reality, not the prescription."
 
 > **Dev:** "Lifter starts Day 4, bombs the warmup, walks out. Comes back two hours later, retries from scratch. Two Sessions or one?"
-> **Domain expert:** "Two — but only if the lifter tapped **Finish** on the bombed session before leaving. Both reference Day 4; the first is incomplete; on the second's Summary the lifter marks which one 'counts' so the cursor advances on the right one. If the lifter just walked out without tapping Finish — or tapped **Cancel** in the mini bar — the first session is gone. Saving is always explicit."
+> **Domain expert:** "Two — but only if the lifter tapped **Finish** on the bombed session before leaving. Both reference Day 4; the first is incomplete; on the second's Summary the lifter marks which one 'counts' so the cursor advances on the right one. If the lifter just walked out without tapping Finish — or discarded the workout — the first session is gone. Saving is always explicit."
 
 > **Dev:** "Prescription says 3×3. Set 1 they got 3, set 2 they got 3, set 3 they grinded out 2 and racked it. How is set 3 stored?"
 > **Domain expert:** "`weight: <whatever>, reps: 2, rpe: 10, completed: true`. The 'missed rep' is derived by comparing against the **Prescription** — the **Set** itself just records what happened."

@@ -16,8 +16,18 @@ export function e1rm(weight: number, reps: number, rpe: number): number {
 }
 
 /**
- * The Top Set within a single ExerciseLog: the completed Set with the highest e1RM.
- * Returns null if no Set is completed (or all are warmups with weight/reps of 0).
+ * Whether a set says something about the lifter's max. RPE 6 means "4 or more
+ * left", so it has no number of reps behind it, and past 10 reps the error grows.
+ * The workout screen, trends and new bests all go by this.
+ */
+export function countsForEstimate(s: SetLog): boolean {
+  return s.completed && s.weight > 0 && s.reps > 0 && s.reps <= 10 && s.rpe > 6;
+}
+
+/**
+ * The Top Set within a single ExerciseLog: the completed Set with the highest e1RM,
+ * preferring sets that count for an estimate. Returns null if no Set is completed
+ * (or all are warmups with weight/reps of 0).
  */
 export function topSet(sets: SetLog[]): SetLog | null {
   // rpe > 0 is the unset sentinel (ADR-0006): a set with rpe=0 is incomplete
@@ -27,9 +37,9 @@ export function topSet(sets: SetLog[]): SetLog | null {
     (s) => s.completed && s.weight > 0 && s.reps > 0 && s.rpe > 0,
   );
   if (completed.length === 0) return null;
-  return completed.reduce(
-    (best, s) => (e1rm(s.weight, s.reps, s.rpe) >= e1rm(best.weight, best.reps, best.rpe) ? s : best),
-    completed[0],
+  const counting = completed.filter(countsForEstimate);
+  return (counting.length > 0 ? counting : completed).reduce((best, s) =>
+    e1rm(s.weight, s.reps, s.rpe) >= e1rm(best.weight, best.reps, best.rpe) ? s : best,
   );
 }
 
@@ -66,7 +76,7 @@ export function lastTopSet(sessions: Session[], exerciseId: string): SetLog | nu
 
 /**
  * Top-set e1RMs for an Exercise across recent Sessions, newest first, capped at `limit`.
- * Sessions where the Exercise wasn't performed (or had no completed sets) are skipped.
+ * Sessions without a set that counts for an estimate are skipped.
  * Used by Fatigue Signal and Progress Signal calculations.
  */
 export function recentTopSetE1RMs(sessions: Session[], exerciseId: string, limit: number): number[] {
@@ -74,7 +84,7 @@ export function recentTopSetE1RMs(sessions: Session[], exerciseId: string, limit
   for (const s of sessions) {
     if (out.length >= limit) break;
     const top = topSet(setsForExercise(s, exerciseId));
-    if (!top) continue;
+    if (!top || !countsForEstimate(top)) continue;
     out.push(e1rm(top.weight, top.reps, top.rpe));
   }
   return out;

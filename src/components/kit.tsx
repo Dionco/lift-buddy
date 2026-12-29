@@ -1,6 +1,7 @@
 import { ButtonHTMLAttributes, ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { Program } from '@/types/training';
 
 /** The few shared pieces of the redesign. Tokens live in tailwind.config.ts. */
 
@@ -18,6 +19,110 @@ export function Pill({
       } ${className}`}
       {...props}
     />
+  );
+}
+
+/** Small action that sits inside a page, e.g. "Filter". */
+export function SmallButton({ on, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { on?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`min-h-11 shrink-0 touch-manipulation rounded-full px-[18px] text-t15 font-strong active:opacity-80 ${
+        on ? 'bg-ink text-white' : 'bg-box'
+      } ${className}`}
+      {...props}
+    />
+  );
+}
+
+/** One of a few choices, chosen by tapping. The selected one is black. */
+export function Choices<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex gap-1 rounded-box bg-box p-[3px]">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+          className={`min-h-11 flex-1 touch-manipulation rounded-[19px] px-1 text-t15 ${
+            o.value === value ? 'bg-ink font-strong text-white' : 'text-soft'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Scrolling page of a tab. Leaves room for the menu bar that floats over it. */
+export function Page({ children, className = 'pt-6' }: { children: ReactNode; className?: string }) {
+  return (
+    <main className="mx-auto max-w-[480px] pb-[calc(150px+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
+      <div className={`px-5 ${className}`}>{children}</div>
+    </main>
+  );
+}
+
+interface SectionProps {
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}
+
+export function Section({ title, aside, children, className = 'mt-7' }: SectionProps) {
+  return (
+    <section className={className}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-t20">{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Where the lifter is in the program: a bar per week, a name per block. */
+export function WeekBar({ program }: { program: Program }) {
+  const weeks = program.blocks.flatMap((block, b) => block.weeks.map((week, w) => ({ block, week, b, w })));
+  const now = weeks.findIndex(({ b, w }) => b === program.currentBlockIndex && w === program.currentWeekIndex);
+  if (now === -1) return null;
+  return (
+    <div
+      role="img"
+      aria-label={`Week ${weeks[now].week.weekNumber} of ${weeks.length}, ${weeks[now].block.name}`}
+      className="mt-4"
+    >
+      <div className="flex gap-1.5">
+        {weeks.map(({ week }, i) => (
+          <span key={week.id} className={`h-2 flex-1 rounded ${i < now ? 'bg-ink' : i === now ? 'bg-clay' : 'bg-track'}`} />
+        ))}
+      </div>
+      <div className="mt-[7px] flex gap-1.5 text-t14 max-[359px]:text-[0.8125rem]">
+        {program.blocks.map((block, i) => {
+          const first = block.weeks[0]?.weekNumber;
+          const last = block.weeks[block.weeks.length - 1]?.weekNumber;
+          return (
+            <span key={block.id} style={{ flex: block.weeks.length }}>
+              <span className={`block ${i === program.currentBlockIndex ? 'font-strong' : 'text-soft'}`}>{block.name}</span>
+              <span className="text-soft">{first === last ? `Week ${first}` : `Weeks ${first} and ${last}`}</span>
+            </span>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -40,17 +145,20 @@ interface BottomSheetProps {
   closeLabel?: string;
   /** Sits left of the close button. */
   aside?: ReactNode;
+  /** A tap next to the sheet doesn't close it. For sheets with typed-in values. */
+  sticky?: boolean;
   children: ReactNode;
 }
 
 /** Sheet from the bottom of the screen. Mount it to open it. */
-export function BottomSheet({ title, onClose, closeLabel = 'Close', aside, children }: BottomSheetProps) {
+export function BottomSheet({ title, onClose, closeLabel = 'Close', aside, sticky, children }: BottomSheetProps) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[70] bg-[rgba(20,22,20,.42)] animate-in fade-in-0 motion-reduce:animate-none" />
         <Dialog.Content
           aria-describedby={undefined}
+          onInteractOutside={sticky ? (e) => e.preventDefault() : undefined}
           // Focus the sheet itself: the first control is the close button, and a
           // focus ring there on every open is noise.
           onOpenAutoFocus={(e) => {

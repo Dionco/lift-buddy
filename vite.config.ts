@@ -32,8 +32,8 @@ export default defineConfig(({ mode }) => ({
         short_name: "Lift Buddy",
         description:
           "Evidence-based powerlifting tracker for Squat, Bench, and Deadlift.",
-        theme_color: "#F5F2EC",
-        background_color: "#F5F2EC",
+        theme_color: "#FFFFFF",
+        background_color: "#FFFFFF",
         display: "standalone",
         orientation: "portrait",
         start_url: "/",

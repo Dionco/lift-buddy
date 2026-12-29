@@ -1,0 +1,179 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import Index from '@/pages/Index';
+import { canditoHybridProgram } from '@/data/canditoHybridProgram';
+import { EXERCISES } from '@/data/exerciseLibrary';
+import { useTrainingStore } from '@/store/useTrainingStore';
+import { Session } from '@/types/training';
+
+const store = () => useTrainingStore.getState();
+const day = canditoHybridProgram.blocks[0].weeks[1].days[4]; // Week 2, day 5
+
+/** Buttons by accessible name; `getByRole` is slow on a full workout screen. */
+const buttons = (name: string) =>
+  [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') ?? b.textContent) === name);
+const tap = (name: string) => {
+  expect(buttons(name).length, `buttons called "${name}"`).toBe(1);
+  fireEvent.click(buttons(name)[0]);
+};
+const dialog = () => document.querySelector('[role=dialog] h2')?.textContent;
+
+beforeEach(() => {
+  useTrainingStore.setState({
+    sessions: [],
+    activeSession: null,
+    lastReadiness: null,
+    restEndsAt: null,
+    trainingMaxes: { squat: 180, bench: 120, deadlift: 220 },
+    program: { ...canditoHybridProgram, currentBlockIndex: 0, currentWeekIndex: 1, currentDayIndex: 4 },
+  });
+});
+
+describe('starting a session', () => {
+  it('goes from today, through the check-in, into the workout', () => {
+    render(<Index />);
+    tap('Start session');
+    expect(dialog()).toBe('How are you feeling?');
+    expect(buttons('Save and start')[0]).toBeDisabled();
+    tap('More sleep');
+    tap('Energy 4, Good');
+    tap('Soreness 2, Mild');
+    tap('Save and start');
+    expect(store().activeSession).toMatchObject({
+      programDayId: day.id,
+      workoutName: `Week 2 · ${day.name}`,
+      readiness: { sleep: 7, energy: 4, soreness: 2 },
+    });
+    expect(store().activeSession!.exercises).toHaveLength(day.exercises.length);
+    expect(buttons('Finish')).toHaveLength(1);
+  });
+
+  it('asks how you feel once a day', () => {
+    useTrainingStore.setState({ lastReadiness: { readiness: { sleep: 8, energy: 3, soreness: 1 }, timestamp: Date.now() } });
+    render(<Index />);
+    tap('Start session');
+    expect(store().activeSession!.readiness).toEqual({ sleep: 8, energy: 3, soreness: 1 });
+  });
+
+  it('starts nothing when the check-in is closed', () => {
+    render(<Index />);
+    tap('Start session');
+    tap('Back to today');
+    expect(store().activeSession).toBeNull();
+  });
+
+  it('asks for training maxes first when there are none', () => {
+    useTrainingStore.setState({ trainingMaxes: null });
+    render(<Index />);
+    tap('Start session');
+    expect(dialog()).toBe('Training maxes');
+    for (const [lift, kg] of [['Squat', '180'], ['Bench Press', '120,5'], ['Deadlift', '220']]) {
+      fireEvent.change(screen.getByLabelText(new RegExp(`^${lift}`)), { target: { value: kg } });
+    }
+    tap('Save');
+    expect(store().trainingMaxes).toEqual({ squat: 180, bench: 120.5, deadlift: 220 });
+    expect(store().activeSession).toBeNull();
+  });
+});
+
+describe('a running session', () => {
+  const running = (): Session => ({ id: 'now', startTime: Date.now() - 60_000, programDayId: day.id, exercises: [] });
+
+  it('comes back after a reload', () => {
+    useTrainingStore.setState({ activeSession: running() });
+    render(<Index />);
+    expect(buttons('Finish')).toHaveLength(1);
+  });
+
+  it('stays one tap away on every tab and after a look at the program, and nothing can replace it', () => {
+    useTrainingStore.setState({ activeSession: running() });
+    render(<Index />);
+    tap('Minimise session');
+    const resume = () => screen.getByText('Back to your workout');
+    for (const tab of ['Progress', 'History', 'Guide', 'Train']) {
+      tap(tab);
+      expect(resume()).toBeInTheDocument();
+    }
+    tap('View program');
+    tap('Back');
+    expect(resume()).toBeInTheDocument();
+    expect(buttons('Start session')).toHaveLength(0);
+    expect(buttons('Start an empty workout instead')).toHaveLength(0);
+    fireEvent.click(resume());
+    expect(store().activeSession!.id).toBe('now');
+  });
+});
+
+describe('ending a session', () => {
+  const withOneOfTwoSets = (): Session => ({
+    id: 'now', startTime: Date.now() - 60_000,
+    exercises: [{
+      id: 'l', exercise: EXERCISES.squat,
+      sets: [
+        { id: 'a', weight: 140, reps: 5, rpe: 8, timestamp: 1, completed: true },
+        { id: 'b', weight: 0, reps: 0, rpe: 0, timestamp: 0, completed: false },
+      ],
+    }],
+  });
+  beforeEach(() => {
+    useTrainingStore.setState({ activeSession: withOneOfTwoSets() });
+    render(<Index />);
+    tap('Finish');
+  });
+
+  it('can go back to the workout as long as it is not saved', () => {
+    tap('Finish with 1 set');
+    expect(store().sessions).toHaveLength(0);
+    tap('Back to the workout');
+    expect(buttons('Finish')).toHaveLength(1);
+    expect(store().activeSession!.exercises[0].sets[0].weight).toBe(140);
+  });
+
+  it('discards logged sets only after a second question', () => {
+    tap('Discard this workout');
+    expect(store().activeSession).not.toBeNull();
+    tap('Discard workout');
+    expect(store().activeSession).toBeNull();
+    expect(store().sessions).toHaveLength(0);
+    expect(buttons('Start session')).toHaveLength(1);
+  });
+});
+
+it('moves on from a day with nothing planned', () => {
+  const block = canditoHybridProgram.blocks.length - 1;
+  useTrainingStore.setState({
+    program: { ...canditoHybridProgram, currentBlockIndex: block, currentWeekIndex: 1, currentDayIndex: 3 },
+  });
+  render(<Index />);
+  tap('Go to the next day');
+  expect(store().program.currentDayIndex).toBe(4);
+  expect(buttons('Start session')).toHaveLength(1);
+});
+
+it('makes another day today from the program', () => {
+  render(<Index />);
+  tap('View program');
+  fireEvent.click(screen.getByText('Bench Volume (Close Grip)'));
+  tap('Make this today');
+  expect(store().program.currentDayIndex).toBe(1);
+  expect(screen.getByText('Week 2, day 2 of 5')).toBeInTheDocument();
+});
+
+it('opens a past session from History, and filters on new bests', () => {
+  const squat = (id: string, days: number, weight: number): Session => {
+    const startTime = Date.now() - days * 86_400_000;
+    const sets = [{ id, weight, reps: 5, rpe: 8, timestamp: startTime, completed: true }];
+    return { id, startTime, endTime: startTime + 3_600_000, workoutName: `Squat ${id}`, exercises: [{ id, exercise: EXERCISES.squat, sets }] };
+  };
+  useTrainingStore.setState({ sessions: [squat('one', 9, 140), squat('two', 6, 145), squat('three', 3, 142.5)] });
+  render(<Index />);
+  tap('History');
+  fireEvent.click(screen.getByText('Squat two'));
+  expect(dialog()).toBe('Squat two');
+  tap('Close');
+  tap('Filter');
+  tap('Only new bests');
+  tap('Show 1 session');
+  expect(screen.queryByText('Squat one')).toBeNull();
+  expect(screen.getByText('Squat two')).toBeInTheDocument();
+});

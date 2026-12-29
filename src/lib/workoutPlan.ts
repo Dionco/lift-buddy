@@ -11,7 +11,7 @@ import {
   parsePrescribedRepsLowerBound,
   resolveLoadBasis,
 } from '@/types/training';
-import { e1rm } from '@/lib/e1rm';
+import { countsForEstimate, e1rm } from '@/lib/e1rm';
 import { calculatePrescribedWeight, loweredTrainingMax, trainingMaxKey } from '@/lib/loadCalc';
 import { nextAccessorySuggestion, repRangeBucket } from '@/lib/progressSignal';
 
@@ -79,6 +79,12 @@ export function formatKg(kg: number): string {
   return String(+kg.toFixed(2));
 }
 
+/** "145 kg × 9, RPE 10" */
+export function setText({ weight, reps, rpe }: Pick<SetLog, 'weight' | 'reps' | 'rpe'>): string {
+  // A no-break space, so a narrow phone never leaves the number alone on a line.
+  return `${formatKg(weight)} kg × ${reps}, RPE\u00a0${rpe}`;
+}
+
 export function planText(p: SetPrescription, sets = p.sets): string {
   let work: string;
   if (p.reps === 'MR') work = 'Max reps';
@@ -91,6 +97,50 @@ export function planText(p: SetPrescription, sets = p.sets): string {
   return [p.label && `${p.label}, `, work, load.length > 0 && ` at ${load.join(', ')}`]
     .filter(Boolean)
     .join('');
+}
+
+/** Empty logs for every slot of a Day, ready to fill in. */
+export function dayLogs(day: ProgramDay): ExerciseLog[] {
+  return day.exercises.map((pe, planIndex) => ({
+    id: `slot-${planIndex}`,
+    exercise: pe.exercise,
+    planIndex,
+    sets: Array.from({ length: pe.prescription.sets }, (_, i) => ({
+      id: `preset-${Date.now()}-${planIndex}-${i}`,
+      weight: 0,
+      reps: 0,
+      // rpe=0 is the unset sentinel per ADR-0006. Pre-filling
+      // prescription.rpeTarget would silently contaminate the Fatigue Signal.
+      rpe: 0,
+      timestamp: 0,
+      completed: false,
+    })),
+  }));
+}
+
+/** "Day 2 — Bench Volume" → "Bench Volume" */
+export function dayTitle(day: ProgramDay): string {
+  return day.name.replace(/^Day\s*\d+\s*[—-]\s*/, '');
+}
+
+/** The Day's barbell work in one line: "Squat max reps and 5 × 3, deadlift max reps". */
+export function daySummary(day: ProgramDay): string {
+  const byName = new Map<string, string[]>();
+  for (const { exercise, prescription: p } of day.exercises) {
+    if (!usesBarbell(exercise)) continue;
+    const work = p.reps === 'MR' ? 'max reps' : p.label ? 'attempts' : `${p.sets} × ${p.reps.replace('-', '–')}`;
+    const works = byName.get(exercise.name) ?? [];
+    if (!works.includes(work)) works.push(work);
+    byName.set(exercise.name, works);
+  }
+  if (byName.size === 0) return day.exercises.length > 0 ? 'Accessories only' : 'Rest';
+  return [...byName]
+    // "Squat, wide-grip bench", but keep names like "RDL" as they are.
+    .map(([name, works], i) => {
+      const words = name.replace(/\b[A-Z](?=[a-z])/g, (letter, at) => (i === 0 && at === 0 ? letter : letter.toLowerCase()));
+      return `${words} ${works.join(' and ')}`;
+    })
+    .join(', ');
 }
 
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -111,12 +161,6 @@ export function platesPerSide(weight: number): number[] | null {
 
 export function usesBarbell(exercise: Exercise): boolean {
   return exercise.isMainLift || (!!exercise.relatedTo && !exercise.name.startsWith('DB '));
-}
-
-/** Sets the e1RM formula can say something about. RPE 6 means "4 or more left",
- *  so it has no number of reps behind it, and past 10 reps the error grows. */
-function countsForEstimate(s: SetLog): boolean {
-  return s.completed && s.weight > 0 && s.reps > 0 && s.reps <= 10 && s.rpe > 6;
 }
 
 function bestSet(sets: SetLog[]): SetLog | null {
@@ -307,7 +351,7 @@ export function buildSlots({
       plan: p ? planText(p, planSets) : null,
       lastTime:
         loadBased && lastBest
-          ? `Last time ${formatKg(lastBest.weight)} kg × ${lastBest.reps}, RPE ${lastBest.rpe}`
+          ? `Last time ${setText(lastBest)}`
           : lastTimeText(last, !!exercise.bodyweight),
       aim,
       note,

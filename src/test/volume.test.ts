@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   computeWeeklyVolume,
-  computePlannedWeeklyVolume,
-  classifyVolume,
   isWorkingSet,
   weekStart,
   VOLUME_LANDMARKS,
@@ -40,23 +38,6 @@ describe('isWorkingSet', () => {
     expect(isWorkingSet(set(100, 5, 8, false))).toBe(false); // not completed
     expect(isWorkingSet(set(0, 5, 8))).toBe(false); // bodyweight/empty placeholder
     expect(isWorkingSet(set(100, 0, 8))).toBe(false); // skipped reps
-  });
-});
-
-describe('classifyVolume', () => {
-  const lm = { mev: 8, mav: 14, mrv: 20 };
-
-  it('returns unknown when no landmarks are defined', () => {
-    expect(classifyVolume(10)).toBe('unknown');
-  });
-
-  it('bands across all four states', () => {
-    expect(classifyVolume(7, lm)).toBe('below-mev');
-    expect(classifyVolume(8, lm)).toBe('in-mav'); // MEV is inclusive
-    expect(classifyVolume(14, lm)).toBe('in-mav'); // MAV is inclusive
-    expect(classifyVolume(15, lm)).toBe('near-mrv');
-    expect(classifyVolume(20, lm)).toBe('near-mrv'); // MRV is inclusive
-    expect(classifyVolume(21, lm)).toBe('over-mrv');
   });
 });
 
@@ -171,65 +152,6 @@ describe('computeWeeklyVolume', () => {
     const v = computeWeeklyVolume(sessions, { now });
     expect(v.perMuscleGroup.Biceps).toBe(1);
     expect(v.perMuscleGroup.Quads).toBeUndefined();
-  });
-});
-
-describe('computePlannedWeeklyVolume', () => {
-  function program(currentBlockIndex: number, currentWeekIndex: number, days: Array<{ exercises: Array<{ exercise: Exercise; prescription: { sets: number; reps: string; rpeTarget?: number } }> }>): Program {
-    return {
-      id: 'p',
-      name: 'P',
-      blocks: [
-        {
-          id: 'b1',
-          name: 'b1',
-          focus: 'Volume',
-          weeks: [
-            {
-              id: 'b1w1',
-              weekNumber: 1,
-              days: days.map((d, i) => ({ id: `d${i}`, name: `Day ${i + 1}`, exercises: d.exercises })),
-            },
-          ],
-        },
-      ],
-      currentBlockIndex,
-      currentWeekIndex,
-      currentDayIndex: 0,
-    };
-  }
-
-  it('sums prescribed sets per primary muscle in the current week', () => {
-    const p = program(0, 0, [
-      { exercises: [{ exercise: squat, prescription: { sets: 4, reps: '5', rpeTarget: 8 } }] },
-      { exercises: [{ exercise: curl, prescription: { sets: 3, reps: '10' } }] },
-    ]);
-    const planned = computePlannedWeeklyVolume(p);
-    // Squat → Quads + Glutes, both get 4 sets.
-    expect(planned.Quads).toBe(4);
-    expect(planned.Glutes).toBe(4);
-    // Curl → Biceps, 3 sets.
-    expect(planned.Biceps).toBe(3);
-    // Squat secondaries (Adductors / Spinal Erectors) MUST NOT be counted.
-    expect(planned.Adductors).toBeUndefined();
-    expect(planned['Spinal Erectors']).toBeUndefined();
-  });
-
-  it('returns empty object when program is undefined or cursor is out of range', () => {
-    expect(computePlannedWeeklyVolume(undefined)).toEqual({});
-    const p = program(0, 99, []);
-    expect(computePlannedWeeklyVolume(p)).toEqual({});
-  });
-
-  it('contributesTo override replaces primaryMuscles for planned counts', () => {
-    const p = program(0, 0, [
-      { exercises: [{ exercise: squat, prescription: { sets: 4, reps: '5' } }] },
-    ]);
-    const planned = computePlannedWeeklyVolume(p, {
-      contributesTo: (id) => (id === 'sq' ? ['Quads'] : undefined),
-    });
-    expect(planned.Quads).toBe(4);
-    expect(planned.Glutes).toBeUndefined();
   });
 });
 

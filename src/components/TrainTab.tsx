@@ -1,409 +1,189 @@
-import { useState } from 'react';
-import { useTrainingStore, type ExerciseLogInput } from '@/store/useTrainingStore';
-import {
-  ProgramExercise,
-  SetLog,
-  TrainingMaxes,
-} from '@/types/training';
-import { CANDITO_REP_MULTIPLIERS } from '@/lib/canditoMultipliers';
-import { fatigueSignal, type FatigueSignal } from '@/lib/progressSignal';
-import { formatMuscles } from '@/lib/muscleLabels';
-import { calculatePrescribedWeight, programRequiresTrainingMaxes } from '@/lib/loadCalc';
+import { ReactNode, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
+import { useTrainingStore } from '@/store/useTrainingStore';
+import { fatigueSignal } from '@/lib/progressSignal';
+import { programRequiresTrainingMaxes } from '@/lib/loadCalc';
+import { getCurrentLocation } from '@/lib/programCursor';
+import { buildSlots, dayLogs, dayTitle, formatKg, usesBarbell, type WorkoutSlot } from '@/lib/workoutPlan';
+import { Page, Section, SmallButton } from './kit';
 
 interface TrainTabProps {
+  /** A workout is running: starting another one would throw it away. */
+  sessionRunning: boolean;
   onStartEmpty: () => void;
-  onStartToday: (exercises: ExerciseLogInput[], name: string, dayId: string) => void;
   onViewProgram: () => void;
-  /** Open the Training Maxes editor blank — first-time setup path. */
-  onSetupMaxes: () => void;
-  /** Open the Training Maxes editor pre-filled with current values — Update
-   *  path (e.g. the Week-5-complete nudge). */
-  onUpdateMaxes: (initial: Partial<TrainingMaxes>) => void;
+  onSetMaxes: () => void;
 }
 
-const PHASE_META: Record<string, { label: string; tone: string }> = {
-  Volume:        { label: 'Accumulation',   tone: 'Build muscle, refine technique, manage fatigue' },
-  Strength:      { label: 'Intensification', tone: 'Heavier loads, lower rep ranges, sharpen output' },
-  Peaking:       { label: 'Realization',    tone: 'Express strength on the competition lifts' },
-  Recovery:      { label: 'Deload',         tone: 'Strategic backoff to dissipate fatigue' },
-  'General Prep':{ label: 'Accumulation',   tone: 'Build muscle, refine technique, manage fatigue' },
-  Intensity:     { label: 'Intensification', tone: 'Heavier loads, lower rep ranges, sharpen output' },
-  'Max Effort':  { label: 'Realization',    tone: 'Express strength on the competition lifts' },
-};
+export function TrainTab({ sessionRunning, onStartEmpty, onViewProgram, onSetMaxes }: TrainTabProps) {
+  const program = useTrainingStore((s) => s.program);
+  const sessions = useTrainingStore((s) => s.sessions);
+  const trainingMaxes = useTrainingStore((s) => s.trainingMaxes);
+  const loadingIncrement = useTrainingStore((s) => s.loadingIncrement);
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const location = getCurrentLocation(program);
+  const day = location?.day;
 
-export function TrainTab({
-  onStartEmpty,
-  onStartToday,
-  onViewProgram,
-  onSetupMaxes,
-  onUpdateMaxes,
-}: TrainTabProps) {
-  const { program, sessions, trainingMaxes, loadingIncrement } = useTrainingStore();
-  const [fatigueDismissed, setFatigueDismissed] = useState(false);
-  const [weekFiveBannerDismissed, setWeekFiveBannerDismissed] = useState(false);
-  const maxesMissing = trainingMaxes === null && programRequiresTrainingMaxes(program);
+  const slots = useMemo(
+    () =>
+      day
+        ? buildSlots({
+            logs: dayLogs(day),
+            day,
+            sessions,
+            trainingMaxes,
+            loadingIncrement,
+          })
+        : [],
+    [day, sessions, trainingMaxes, loadingIncrement],
+  );
 
-  const block = program.blocks[program.currentBlockIndex];
-  const week = block?.weeks[program.currentWeekIndex];
-  const day = week?.days[program.currentDayIndex];
-  if (!block || !week || !day) {
+  const startEmpty = !sessionRunning && (
+    <button type="button" onClick={onStartEmpty} className="mt-1.5 min-h-12 text-t15 text-soft">
+      Start an empty workout{day && ' instead'}
+    </button>
+  );
+
+  if (!location || !day) {
     return (
-      <div className="train-view">
-        <div className="tv-top">
-          <div className="tv-eyebrow">Lift Buddy</div>
-        </div>
-        <div className="tv-hero">
-          <h1 className="tv-day-name">No active session</h1>
-        </div>
-        <div className="tv-ctas">
-          <button type="button" className="tv-cta-secondary" onClick={onStartEmpty}>
-            Start an empty workout
-          </button>
-        </div>
-      </div>
+      <Page className="pt-16">
+        <h1 className="text-t36">No program</h1>
+        <p className="mt-2 text-t17 !leading-normal text-ink-2">You can still log a workout of your own.</p>
+        {startEmpty}
+      </Page>
     );
   }
 
-  const phase = PHASE_META[block.focus] ?? { label: block.focus, tone: '' };
-  const cleanName = day.name.replace(/^Day\s*\d+\s*[—-]\s*/, '');
-  const totalSets = day.exercises.reduce((s, pe) => s + pe.prescription.sets, 0);
-  const mainCount = day.exercises.filter((e) => e.exercise.isMainLift).length;
-  const todaysMain = day.exercises.find((e) => e.exercise.isMainLift);
-  const fatigue = todaysMain ? fatigueSignal(sessions, todaysMain.exercise) : null;
+  const { week, dayIndex } = location;
+  const maxesMissing = trainingMaxes === null && programRequiresTrainingMaxes(program);
+  // The max-rep tests of Week 5 give new Training Maxes; Week 6 is planned from them.
+  const testsDone = week.weekNumber === 6 && dayIndex === 0 && !maxesMissing;
+  const falling = day.exercises
+    .filter((pe) => pe.exercise.isMainLift)
+    .map((pe) => fatigueSignal(sessions, pe.exercise))
+    .find((signal) => signal !== null);
 
-  // The Candito Hybrid program's projection ritual lives at the Week 5 → Week 6
-  // boundary: MR test sets in Week 5, projected new Training Maxes before the
-  // Realization peak in Week 6. We use `weekNumber === 6 && dayIndex === 0` as
-  // the boundary marker; once the lifter logs Day 1 of Week 6 the cursor moves
-  // forward and the banner naturally disappears.
-  const weekFiveJustFinished =
-    week.weekNumber === 6 && program.currentDayIndex === 0 && !maxesMissing;
+  const groups = [
+    { title: 'Barbell lifts', slots: slots.filter((s) => usesBarbell(s.exercise)) },
+    { title: 'Accessories', slots: slots.filter((s) => !usesBarbell(s.exercise)) },
+  ].filter((g) => g.slots.length > 0);
 
-  const dateStr = new Date().toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-
-  const mainLifts = day.exercises.filter((pe) => pe.exercise.isMainLift);
-  const accessories = day.exercises.filter((pe) => !pe.exercise.isMainLift);
-
-  const handleStartToday = () => {
-    if (maxesMissing) {
-      onSetupMaxes();
-      return;
-    }
-    const exercises = day.exercises.map((pe, planIndex) => {
-      const sets: SetLog[] = Array.from({ length: pe.prescription.sets }, (_, i) => ({
-        id: `preset-${Date.now()}-${i}`,
-        weight: 0,
-        reps: 0,
-        // rpe=0 is the unset sentinel per ADR-0006. Pre-filling
-        // prescription.rpeTarget would silently contaminate the Fatigue Signal.
-        rpe: 0,
-        timestamp: 0,
-        completed: false,
-      }));
-      return { exercise: pe.exercise, sets, planIndex };
-    });
-    const name = `Week ${week.weekNumber} · ${day.name}`;
-    onStartToday(exercises, name, day.id);
-  };
+  // "Squat MR10 + DL MR10" reads best with each part on its own line.
+  const [title, ...rest] = dayTitle(day).split(' + ');
 
   return (
-    <div className="train-view">
-      <div className="tv-top">
-        <div className="tv-eyebrow">
-          <span className="tv-eyebrow-w">{phase.label}</span>
-          <span className="tv-eyebrow-dot">·</span>
-          <span className="tv-eyebrow-w">Block {program.currentBlockIndex + 1}</span>
-          <span className="tv-eyebrow-dot">·</span>
-          <span className="tv-eyebrow-w">Week {week.weekNumber}</span>
-        </div>
-        <div className="tv-date">{dateStr}</div>
-      </div>
-
-      <div className="tv-hero">
-        <div className="tv-day-num">
-          <span className="tv-day-num-label">Day</span>
-          <span className="tv-day-num-val">{program.currentDayIndex + 1}</span>
-          <span className="tv-day-num-of">/ {week.days.length}</span>
-        </div>
-        <h1 className="tv-day-name">{cleanName}</h1>
-        <div className="tv-day-stats">
-          <div className="tv-stat">
-            <div className="tv-stat-num">{day.exercises.length}</div>
-            <div className="tv-stat-label">Exercises</div>
-          </div>
-          <div className="tv-stat-rule" />
-          <div className="tv-stat">
-            <div className="tv-stat-num">{totalSets}</div>
-            <div className="tv-stat-label">Working sets</div>
-          </div>
-          <div className="tv-stat-rule" />
-          <div className="tv-stat">
-            <div className="tv-stat-num">{mainCount}</div>
-            <div className="tv-stat-label">Main {mainCount === 1 ? 'lift' : 'lifts'}</div>
-          </div>
-        </div>
-      </div>
-
-      {maxesMissing && (
-        <button type="button" className="tv-maxes-banner" onClick={onSetupMaxes}>
-          <div className="tv-maxes-banner-body">
-            <div className="tv-maxes-banner-title">Enter your Training Maxes to start</div>
-            <div className="tv-maxes-banner-sub">
-              This program prescribes percentage-based loads. Set Squat, Bench, and Deadlift Training Maxes to compute weights.
-            </div>
-          </div>
-          <span className="tv-maxes-banner-arrow">→</span>
-        </button>
-      )}
-
-      {weekFiveJustFinished && !weekFiveBannerDismissed && (
-        <WeekFiveBanner
-          onProject={() => onUpdateMaxes(trainingMaxes ?? {})}
-          onDismiss={() => setWeekFiveBannerDismissed(true)}
-        />
-      )}
-
-      {fatigue && !fatigueDismissed && (
-        <FatigueBanner signal={fatigue} onDismiss={() => setFatigueDismissed(true)} />
-      )}
-
-      <div className="tv-docket">
-        <div className="tv-docket-head">
-          <span className="tv-docket-eyebrow">Today's Docket</span>
-          <button type="button" className="tv-docket-action" onClick={onViewProgram}>
-            <span>View Program</span>
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-              <path
-                d="M3 2l4 3.5L3 9"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+    <Page className="pt-1.5">
+      <header>
+        <div className="flex min-h-11 items-center justify-between text-t15 text-soft">
+          <span>
+            Week {week.weekNumber}, day {dayIndex + 1} of {week.days.length}
+          </span>
+          <button type="button" onClick={onViewProgram} className="-mr-2 min-h-11 px-2 font-strong text-ink">
+            View program
           </button>
         </div>
+        <h1 className="mt-1 text-t36">
+          {title}
+          {rest.map((part) => (
+            <span key={part} className="block">
+              + {part}
+            </span>
+          ))}
+        </h1>
+      </header>
 
-        {mainLifts.length > 0 && (
-          <>
-            <div className="tv-section-rule">
-              <span>Main Lifts</span>
-              <div className="tv-section-line" />
-            </div>
-            {mainLifts.map((pe, i) => (
-              <DocketRow
-                key={`${pe.exercise.id}-${i}`}
-                pe={pe}
-                index={i}
-                isMain
-                trainingMaxes={trainingMaxes}
-                loadingIncrement={loadingIncrement}
-              />
-            ))}
-          </>
-        )}
-
-        {accessories.length > 0 && (
-          <>
-            <div className="tv-section-rule">
-              <span>Accessories</span>
-              <div className="tv-section-line" />
-            </div>
-            {accessories.map((pe, i) => (
-              <DocketRow
-                key={`${pe.exercise.id}-${mainLifts.length + i}`}
-                pe={pe}
-                index={mainLifts.length + i}
-                isMain={false}
-                trainingMaxes={trainingMaxes}
-                loadingIncrement={loadingIncrement}
-              />
-            ))}
-          </>
-        )}
-      </div>
-
-      <div className="tv-ctas">
-        <button type="button" className="tv-cta-primary" onClick={handleStartToday}>
-          <span className="tv-cta-label">Start Session</span>
-          <span className="tv-cta-meta">{cleanName}</span>
-        </button>
-        <button type="button" className="tv-cta-secondary" onClick={onStartEmpty}>
-          Start an empty workout
-        </button>
-      </div>
-    </div>
-  );
-}
-
-interface DocketRowProps {
-  pe: ProgramExercise;
-  index: number;
-  isMain: boolean;
-  trainingMaxes: TrainingMaxes | null;
-  loadingIncrement: number;
-}
-
-// Default docket variant: stacked plate bars (one per prescribed set) plus the
-// prescribed weight chip. Previous top-set history is intentionally **not**
-// rendered here — a "TOP 119.5kg" pinned next to today's prescribed 116.25kg
-// reads as "today's target", which it isn't. The lifter sees their previous
-// top set on the workout screen ("LAST TOP …") once they actually start.
-function DocketRow({ pe, index, isMain, trainingMaxes, loadingIncrement }: DocketRowProps) {
-  const setBars = Array.from({ length: pe.prescription.sets });
-  const prescribedWeight = calculatePrescribedWeight(
-    pe.prescription,
-    pe.exercise,
-    trainingMaxes,
-    loadingIncrement,
-  );
-  return (
-    <div className={`dr ${isMain ? 'is-main' : ''}`}>
-      <div className="dr-num">{String(index + 1).padStart(2, '0')}</div>
-      <div className="dr-body">
-        <div className="dr-name-row">
-          <span className="dr-name">{pe.exercise.name}</span>
-          <span className="dr-mg">{formatMuscles(pe.exercise)}</span>
-        </div>
-        {pe.prescription.notes && (
-          <div className="dr-note">{pe.prescription.notes}</div>
-        )}
-        <div className="dr-plates-row">
-          <div className="dr-plates-bars" aria-hidden>
-            {setBars.map((_, i) => (
-              <i
-                key={i}
-                className="dr-plate-bar"
-                style={{
-                  display: 'block',
-                  width: 5,
-                  height: isMain ? 22 : 18,
-                  background: isMain ? 'var(--accent)' : 'var(--ink)',
-                  borderRadius: 1,
-                  flexShrink: 0,
-                }}
-              />
-            ))}
-          </div>
-          <span className="dr-plates-rx">
-            <span className="dr-rx-sets">{pe.prescription.sets}</span>
-            <span className="dr-plates-of">sets ×</span>
-            <span className="dr-rx-reps">{pe.prescription.reps}</span>
-            {pe.prescription.rpeTarget != null && (
-              <span className="dr-plates-rpe">@{pe.prescription.rpeTarget}</span>
-            )}
-            {pe.prescription.loadPercentage != null && (
-              <span className="dr-plates-rpe">@{pe.prescription.loadPercentage}%</span>
-            )}
-            {prescribedWeight != null && (
-              <span className="dr-rx-load">
-                {prescribedWeight}
-                <span className="u">kg</span>
-              </span>
-            )}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-interface WeekFiveBannerProps {
-  onProject: () => void;
-  onDismiss: () => void;
-}
-
-function WeekFiveBanner({ onProject, onDismiss }: WeekFiveBannerProps) {
-  return (
-    <div className="wk5-banner">
-      <div className="wk5-banner-head">
-        <span className="wk5-banner-eyebrow">Block Realization · Week 6</span>
-        <button
-          type="button"
-          className="wk5-banner-x"
-          onClick={onDismiss}
-          aria-label="Dismiss"
+      {maxesMissing && (
+        <Notice
+          title="First, set your training maxes"
+          action={<SmallButton on onClick={onSetMaxes}>Set training maxes</SmallButton>}
         >
-          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-            <path d="M2 2l7 7M9 2l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-          </svg>
-        </button>
-      </div>
-      <div className="wk5-banner-title">Week 5 complete</div>
-      <p className="wk5-banner-text">
-        Project new Training Maxes from your AMRAP results before starting Week 6. Multiply
-        your top-set weight by the factor for the reps you hit.
-      </p>
-      <div className="wk5-chart">
-        <div className="wk5-chart-head">
-          <span>REPS</span>
-          <span>× TOP SET</span>
-        </div>
-        {CANDITO_REP_MULTIPLIERS.map(({ reps, mult }) => (
-          <div key={reps} className="wk5-chart-row">
-            <span className="wk5-chart-reps">{reps}</span>
-            <span className="wk5-chart-mult">× {mult.toFixed(2)}</span>
-          </div>
-        ))}
-      </div>
-      <button type="button" className="wk5-banner-cta" onClick={onProject}>
-        Update Training Maxes
-        <span className="wk5-banner-cta-arrow">→</span>
-      </button>
-    </div>
+          Your program works out the weights from your best squat, bench press and deadlift.
+        </Notice>
+      )}
+      {testsDone && !dismissed.includes('tests') && (
+        <Notice
+          title="Week 5 is done"
+          onDismiss={() => setDismissed((d) => [...d, 'tests'])}
+          action={<SmallButton on onClick={onSetMaxes}>Set new maxes</SmallButton>}
+        >
+          Set your new training maxes from the max-rep tests. The weights of week 6 come from them.
+        </Notice>
+      )}
+      {falling && !dismissed.includes('falling') && (
+        <Notice
+          title={`${falling.exerciseName} is going down`}
+          onDismiss={() => setDismissed((d) => [...d, 'falling'])}
+        >
+          Your estimated max fell three sessions in a row, from {Math.round(falling.e1rms[0])} to{' '}
+          {Math.round(falling.e1rms[falling.e1rms.length - 1])} kg. Consider an easier week.
+        </Notice>
+      )}
+
+      {groups.map((group, i) => (
+        <Section key={group.title} title={group.title} className={i === 0 ? 'mt-[22px]' : 'mt-5'}>
+          <ul className="mt-0.5">
+            {group.slots.map((slot) => (
+              <PlanRow key={slot.log.id} slot={slot} barbell={usesBarbell(slot.exercise)} />
+            ))}
+          </ul>
+        </Section>
+      ))}
+      {groups.length === 0 && (
+        <p className="mt-5 text-t17 !leading-normal text-ink-2">
+          Nothing is planned today. Rest, or move a little: a walk, some stretching, or a few easy sets with an empty bar.
+        </p>
+      )}
+      {startEmpty}
+    </Page>
   );
 }
 
-interface FatigueBannerProps {
-  signal: FatigueSignal;
-  onDismiss: () => void;
+function PlanRow({ slot, barbell }: { slot: WorkoutSlot; barbell: boolean }) {
+  const sets = slot.sets.length;
+  const { weight } = slot.sets[0];
+  return (
+    <li className={`flex items-center gap-3 border-t border-line first:border-t-0 ${barbell ? 'min-h-[68px]' : 'min-h-[62px]'} ${slot.note ? 'py-2' : ''}`}>
+      {/* One bar per set; the plan text says the same in words. */}
+      <span aria-hidden="true" className="flex w-[42px] shrink-0 flex-wrap gap-0.5">
+        {Array.from({ length: sets }, (_, i) => (
+          <span key={i} className={`w-[5px] rounded-sm ${sets > 6 ? 'h-[11px]' : 'h-6'} ${barbell ? 'bg-clay' : 'bg-ink'}`} />
+        ))}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-t17 font-strong">{slot.exercise.name}</span>
+        <span className="block text-t15 text-soft">{slot.plan}</span>
+        {slot.note && <span className="mt-[3px] block text-t15 [text-wrap:pretty]">{slot.note}</span>}
+      </span>
+      {weight != null && weight > 0 && (
+        <span className={`whitespace-nowrap ${barbell ? 'text-t28' : 'text-t20'}`}>
+          {formatKg(weight)}
+          <span className="text-t15 font-normal tracking-normal text-soft"> kg</span>
+        </span>
+      )}
+    </li>
+  );
 }
 
-function FatigueBanner({ signal, onDismiss }: FatigueBannerProps) {
-  const min = Math.min(...signal.e1rms);
-  const max = Math.max(...signal.e1rms);
-  const range = max - min || 1;
+interface NoticeProps {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+  onDismiss?: () => void;
+}
+
+function Notice({ title, children, action, onDismiss }: NoticeProps) {
   return (
-    <div className="fatigue">
-      <div className="fatigue-mark">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <path d="M7 1.5v5l3 2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2" />
-        </svg>
+    <section className="mt-5 rounded-box bg-box py-3.5 pl-4 pr-2">
+      <div className="flex items-start">
+        <h2 className="flex-1 py-1 text-t20">{title}</h2>
+        {onDismiss && (
+          <button type="button" aria-label="Dismiss" onClick={onDismiss} className="-my-1.5 grid size-11 shrink-0 place-items-center">
+            <X size={20} strokeWidth={2.2} />
+          </button>
+        )}
       </div>
-      <div className="fatigue-body">
-        <div className="fatigue-head">
-          <span className="fatigue-title">Fatigue signal</span>
-          <span className="fatigue-meta">
-            {signal.exerciseName} · {signal.e1rms.length} sessions
-          </span>
-        </div>
-        <p className="fatigue-text">
-          Top-set e1RM has trended down on {signal.exerciseName} ({signal.delta.toFixed(1)}kg over{' '}
-          {signal.e1rms.length} sessions). Consider a deload — or push through if you've slept and
-          eaten well.
-        </p>
-        <div className="fatigue-spark">
-          {signal.e1rms.map((p, i) => {
-            const h = ((p - min) / range) * 22 + 4;
-            return (
-              <div key={i} className="fs-bar-wrap">
-                <div className="fs-bar" style={{ height: h }} />
-                <div className="fs-val">{p.toFixed(1)}</div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <button type="button" className="fatigue-x" onClick={onDismiss} aria-label="Dismiss">
-        <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-          <path d="M2 2l7 7M9 2l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-      </button>
-    </div>
+      <p className="mr-2 mt-1 text-t15 text-ink-2 [text-wrap:pretty]">{children}</p>
+      {action && <div className="mb-0.5 mt-3">{action}</div>}
+    </section>
   );
 }

@@ -286,11 +286,11 @@ const w6: ProgramDay[] = [
     ],
   },
   {
-    id: 'ch-w6-d4', name: 'Day 4 — Recovery (Empty Bar / Mobility)',
+    id: 'ch-w6-d4', name: 'Day 4 — Recovery',
     exercises: [],
   },
   {
-    id: 'ch-w6-d5', name: 'Day 5 — TEST DAY (3 attempts each lift)',
+    id: 'ch-w6-d5', name: 'Day 5 — Test Day',
     exercises: [
       pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 92,  label: 'Opener', notes: 'Around RPE 7 to 8. Pick a weight you are sure of.' }),
       pe(EXERCISES.squat,    { sets: 1, reps: '1', loadPercentage: 97,  label: 'Second attempt', notes: 'Around RPE 9.' }),
@@ -311,8 +311,8 @@ const blocks: ProgramBlock[] = [
     name: 'Hypertrophy',
     focus: 'Volume',
     weeks: [
-      { id: 'ch-b1w1', weekNumber: 1, days: w1 },
-      { id: 'ch-b1w2', weekNumber: 2, days: w2 },
+      { id: 'ch-b1w1', weekNumber: 1, summary: 'A lot of squat and bench work', days: w1 },
+      { id: 'ch-b1w2', weekNumber: 2, summary: 'Max-rep sets on squat and deadlift', days: w2 },
     ],
   },
   {
@@ -320,8 +320,8 @@ const blocks: ProgramBlock[] = [
     name: 'Intensification',
     focus: 'Strength',
     weeks: [
-      { id: 'ch-b2w1', weekNumber: 3, days: w3 },
-      { id: 'ch-b2w2', weekNumber: 4, days: w4 },
+      { id: 'ch-b2w1', weekNumber: 3, summary: 'Heavier squats and deadlifts', days: w3 },
+      { id: 'ch-b2w2', weekNumber: 4, summary: 'Heavy triples and doubles', days: w4 },
     ],
   },
   {
@@ -329,8 +329,8 @@ const blocks: ProgramBlock[] = [
     name: 'Realization',
     focus: 'Peaking',
     weeks: [
-      { id: 'ch-b3w1', weekNumber: 5, days: w5 },
-      { id: 'ch-b3w2', weekNumber: 6, days: w6 },
+      { id: 'ch-b3w1', weekNumber: 5, summary: 'Max-rep tests, to find your new maxes', days: w5 },
+      { id: 'ch-b3w2', weekNumber: 6, summary: 'Openers, then test day', days: w6 },
     ],
   },
 ];

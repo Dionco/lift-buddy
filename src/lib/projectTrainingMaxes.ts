@@ -1,5 +1,5 @@
 import { MainLift, Session, TrainingMaxes } from '@/types/training';
-import { e1rm, topSet } from '@/lib/e1rm';
+import { countsForEstimate, e1rm, topSet } from '@/lib/e1rm';
 
 const RECENCY_WINDOW_MS = 8 * 7 * 24 * 60 * 60 * 1000; // 8 weeks
 
@@ -47,7 +47,7 @@ export function projectTrainingMaxes(
       const key = MAIN_LIFT_BY_NAME[log.exercise.name as MainLift];
       if (!key) continue;
       const top = topSet(log.sets);
-      if (!top) continue;
+      if (!top || !countsForEstimate(top)) continue;
       const value = e1rm(top.weight, top.reps, top.rpe);
       if (best[key] == null || value > best[key]!) {
         best[key] = value;

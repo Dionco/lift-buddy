@@ -97,7 +97,7 @@ export interface ExerciseLog {
 }
 
 export interface ReadinessCheckIn {
-  sleep: number; // 4-10
+  sleep: number; // hours, 0-12
   energy: number; // 1-5
   soreness: number; // 1-5
 }
@@ -179,6 +179,8 @@ export interface ProgramDay {
 export interface ProgramWeek {
   id: string;
   weekNumber: number;
+  /** What this week is about, in a few words. */
+  summary?: string;
   days: ProgramDay[];
 }
 

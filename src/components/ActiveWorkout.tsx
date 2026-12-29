@@ -254,7 +254,6 @@ export function ActiveWorkout({ onFinish, onMinimize, onDiscard, onStatsChange }
       )}
       {sheet?.kind === 'add' && (
         <AddExerciseSheet
-          visible
           sessions={sessions}
           existingIds={slots.map((s) => s.exercise.id)}
           onClose={close}
@@ -534,6 +533,20 @@ interface FinishSheetProps {
 function FinishSheet({ done, total, onFinish, onDiscard, onClose }: FinishSheetProps) {
   const open = total - done;
   const nothing = done === 0;
+  const [discarding, setDiscarding] = useState(false);
+  if (discarding) {
+    return (
+      <BottomSheet title="Discard this workout?" onClose={onClose}>
+        <p className="mx-1.5 mb-[22px] mt-1 text-t17 !leading-normal text-ink-2">
+          The {done === 1 ? 'set' : `${done} sets`} you logged {done === 1 ? 'is' : 'are'} gone for good.
+        </p>
+        <div className="flex flex-col gap-2">
+          <Pill onClick={onClose}>Keep training</Pill>
+          <Pill quiet onClick={onDiscard}>Discard workout</Pill>
+        </div>
+      </BottomSheet>
+    );
+  }
   return (
     <BottomSheet title={nothing ? 'Nothing logged yet' : 'Finish now?'} onClose={onClose}>
       <p className="mx-1.5 mb-[22px] mt-1 text-t17 leading-normal text-ink-2">
@@ -546,7 +559,12 @@ function FinishSheet({ done, total, onFinish, onDiscard, onClose }: FinishSheetP
         {nothing ? (
           <Pill quiet onClick={onDiscard}>Stop without saving</Pill>
         ) : (
-          <Pill quiet onClick={onFinish}>Finish with {done === 1 ? '1 set' : `${done} sets`}</Pill>
+          <>
+            <Pill quiet onClick={onFinish}>Finish with {done === 1 ? '1 set' : `${done} sets`}</Pill>
+            <button type="button" onClick={() => setDiscarding(true)} className="min-h-11 text-t15 text-soft">
+              Discard this workout
+            </button>
+          </>
         )}
       </div>
     </BottomSheet>

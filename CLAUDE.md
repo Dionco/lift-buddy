@@ -34,13 +34,13 @@ iOS deployment target: **17.0**. Signing uses a free Apple Developer "Personal T
 
 ## Architecture
 
-**Single-page app** — all routing happens client-side via a `screen` state machine in `src/pages/Index.tsx`. There is only one real route (`/`). The `screen` state (`tabs | program | readiness | workout | summary`) controls which full-screen view renders; the bottom tab bar (`train | progress | history`) is only visible in the `tabs` screen.
+**Single-page app** — all routing happens client-side via a `screen` state machine in `src/pages/Index.tsx`. There is only one real route (`/`). The `screen` state (`tabs | program | summary`) controls which view renders; the bottom menu (`train | progress | history | guide`) is only visible in the `tabs` screen. A running workout (`activeSession` in the store) covers every screen until it is minimised to a bar above the menu, so it also comes back after a reload. Check-in, training maxes, filters and details are sheets (`BottomSheet` in `src/components/kit.tsx`).
 
 **State** — `src/store/useTrainingStore.ts` is the single Zustand store (persisted to localStorage as `training-store`). All workout mutations go through this store. Seeded with sample data from `src/data/` on first load.
 
 **Types** — `src/types/training.ts` defines all domain types and the e1RM formula. Main lifts (Squat, Bench Press, Deadlift) get e1RM calculation; other exercises don't.
 
-**Components** — flat under `src/components/`. Each major screen has its own component (`ActiveWorkout`, `ReadinessCheck`, `SessionSummary`, `ProgramOverview`, `TrainTab`, `ProgressTab`, `HistoryTab`). `src/components/ui/` is shadcn/ui — don't modify these.
+**Components** — flat under `src/components/`. Each major screen has its own component (`ActiveWorkout`, `ReadinessCheck`, `SessionSummary`, `ProgramOverview`, `TrainTab`, `ProgressTab`, `HistoryTab`, `GuideTab`). Shared parts (pills, sheets, sections, segmented choices) are in `kit.tsx`. `src/components/ui/` is shadcn/ui — don't modify these.
 
 **Path alias** — `@/` maps to `src/`.
 
@@ -49,6 +49,8 @@ iOS deployment target: **17.0**. Signing uses a free Apple Developer "Personal T
 ## Design constraints
 
 - Light mode only — no dark mode support.
+- Colours, type sizes and corners come from the tokens in `tailwind.config.ts`. Solid clay means now or a new best, pale clay means recorded, black means selected. Clay is never used for destructive actions.
+- The Guide (`GuideTab.tsx`) follows `docs/powerlifting-knowledge.md`. Change both together.
 - Mobile-first, one-handed use: 44px+ touch targets, generous padding.
 - Recharts for all charts (already a dependency).
 - Dexie is installed but unused — persistence is handled by Zustand's `persist` middleware.

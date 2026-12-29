@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backoffSets, buildSlots, nextSet, planText, platesPerSide } from '@/lib/workoutPlan';
+import { backoffSets, buildSlots, daySummary, nextSet, planText, platesPerSide } from '@/lib/workoutPlan';
 import { EXERCISES } from '@/data/exerciseLibrary';
 import { Exercise, ExerciseLog, ProgramDay, Session, SetLog, SetPrescription, diffSessionAgainstDay } from '@/types/training';
 
@@ -29,6 +29,15 @@ describe('planText', () => {
   ])('%o', (p, text) => expect(planText(p)).toBe(text));
 });
 
+it('daySummary names the barbell work, with one capital', () => {
+  const max: SetPrescription = { sets: 1, reps: 'MR', loadPercentage: 80 };
+  const sets: SetPrescription = { sets: 5, reps: '3', loadPercentage: 80 };
+  expect(daySummary(day([squat, max], [squat, sets], [bench, max], [lateralRaise, sets]))).toBe('Squat max reps and 5 × 3, bench press max reps');
+  expect(daySummary(day([EXERCISES.closeGripBench, sets]))).toBe('Close-grip bench 5 × 3');
+  expect(daySummary(day([lateralRaise, sets]))).toBe('Accessories only');
+  expect(daySummary(day())).toBe('Rest');
+});
+
 it('backoffSets follows the program: 10, 8, 5 or none', () => {
   expect([12, 10, 9, 8, 7, 6, 0].map(backoffSets)).toEqual([10, 10, 8, 8, 5, 0, 0]);
 });
@@ -45,9 +54,9 @@ describe('buildSlots', () => {
     const slots = build([log(bench, [set(0, 0, 0)], 0), log(bench, [set(0, 0, 0)], 1)], benchDay, [
       past(log(bench, [set(107.5, 1, 8)]), log(bench, [set(90, 5, 8), set(90, 5, 8.5)])),
     ]);
-    expect(slots[0]).toMatchObject({ lastTime: 'Last time 107.5 kg × 1, RPE 8', plan: '1 single at 92.5%' });
+    expect(slots[0]).toMatchObject({ lastTime: 'Last time 107.5 kg × 1, RPE\u00a08', plan: '1 single at 92.5%' });
     expect(slots[0].sets[0]).toMatchObject({ weight: 110, reps: 1 });
-    expect(slots[1].lastTime).toBe('Last time 90 kg × 5, RPE 8');
+    expect(slots[1].lastTime).toBe('Last time 90 kg × 5, RPE\u00a08');
     expect(slots[1].sets[0]).toMatchObject({ weight: 92.5, reps: 5 });
   });
 

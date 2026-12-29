@@ -41,24 +41,6 @@ export const VOLUME_LANDMARKS: Partial<Record<MuscleGroup, VolumeLandmarks>> = {
   Core: { mev: 0, mav: 8, mrv: 16 },
 };
 
-export type VolumeStatus = 'below-mev' | 'in-mav' | 'near-mrv' | 'over-mrv' | 'unknown';
-
-/**
- * Banding against the MEV/MAV/MRV landmarks (CONTEXT.md):
- *   - below-mev: under-stimulating
- *   - in-mav:    on-target — the productive range
- *   - near-mrv:  approaching the ceiling — still productive, watch fatigue
- *   - over-mrv:  past the ceiling — recovery debt is likely
- *   - unknown:   no landmarks defined for this muscle group
- */
-export function classifyVolume(sets: number, landmarks?: VolumeLandmarks): VolumeStatus {
-  if (!landmarks) return 'unknown';
-  if (sets < landmarks.mev) return 'below-mev';
-  if (sets <= landmarks.mav) return 'in-mav';
-  if (sets <= landmarks.mrv) return 'near-mrv';
-  return 'over-mrv';
-}
-
 /**
  * The working-set rule (CONTEXT.md): a set counts toward weekly volume iff it
  * was completed at RPE ≥ 7 with non-zero weight and reps. Warmups, rep-out
@@ -156,46 +138,4 @@ export function computeWeeklyVolume(
   }
 
   return { start, end, perMuscleGroup, totalKg: Math.round(totalKg) };
-}
-
-export interface PlannedWeeklyVolumeOptions {
-  /**
-   * Optional override mapping an exercise id → primary muscles, mirroring
-   * `WeeklyVolumeOptions.contributesTo`. Default falls back to the exercise's
-   * own `primaryMuscles`.
-   */
-  contributesTo?: ContributesTo;
-}
-
-/**
- * Sum of prescribed sets per primary muscle for the program's *current* week
- * (`program.currentBlockIndex` / `currentWeekIndex`). Pure projection of what
- * the lifter is signed up to do — the planned counterpart to
- * `computeWeeklyVolume`'s done counts.
- *
- * Every prescribed set on a Program Exercise is counted toward each of its
- * primary muscles (secondaries don't count, mirroring done-volume rules).
- * Time-based prescriptions like "60s" still contribute their `sets` count —
- * the rep string is not consulted.
- */
-export function computePlannedWeeklyVolume(
-  program: Program | undefined,
-  options: PlannedWeeklyVolumeOptions = {},
-): Partial<Record<MuscleGroup, number>> {
-  const out: Partial<Record<MuscleGroup, number>> = {};
-  if (!program) return out;
-  const block = program.blocks[program.currentBlockIndex];
-  if (!block) return out;
-  const week = block.weeks[program.currentWeekIndex];
-  if (!week) return out;
-  for (const day of week.days) {
-    for (const pe of day.exercises) {
-      const targets =
-        options.contributesTo?.(pe.exercise.id) ?? pe.exercise.primaryMuscles;
-      for (const m of targets) {
-        out[m] = (out[m] ?? 0) + pe.prescription.sets;
-      }
-    }
-  }
-  return out;
 }
