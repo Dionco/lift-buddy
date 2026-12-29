@@ -19,6 +19,6 @@ export function suggestRest(
   exercise: Pick<Exercise, 'id' | 'relatedTo'> | undefined,
 ): number {
   const base = reps <= 5 ? 240 : reps <= 8 ? 180 : reps <= 12 ? 150 : 90;
-  const isDeadlift = exercise?.id === 'deadlift' || exercise?.relatedTo === 'deadlift';
+  const isDeadlift = exercise?.id === 'deadlift' || exercise?.relatedTo === 'Deadlift';
   return isDeadlift ? base + 60 : base;
 }

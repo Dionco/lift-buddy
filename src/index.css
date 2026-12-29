@@ -3247,6 +3247,7 @@
 }
 .ses-rest-pill.is-running svg { color: var(--card-fill); opacity: 0.7; }
 .ses-rest-pill .val { color: var(--ink); }
+.ses-rest-pill.is-running .val { color: inherit; }
 .ses-rest-pill .suggest { color: var(--muted); font-weight: 500; }
 
 /* ── STACK ──────────────────────────────────────────────────────────────── */

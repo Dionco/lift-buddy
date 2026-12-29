@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { suggestRest } from '@/lib/restTimer';
+import { EXERCISES } from '@/data/exerciseLibrary';
 import { Exercise } from '@/types/training';
 
 const squat: Pick<Exercise, 'id' | 'relatedTo'> = { id: 'squat' };
 const deadlift: Pick<Exercise, 'id' | 'relatedTo'> = { id: 'deadlift' };
-const sumo: Pick<Exercise, 'id' | 'relatedTo'> = { id: 'sumo-deadlift', relatedTo: 'deadlift' };
+const sumo: Pick<Exercise, 'id' | 'relatedTo'> = { id: 'sumo-deadlift', relatedTo: 'Deadlift' };
 const curl: Pick<Exercise, 'id' | 'relatedTo'> = { id: 'curl' };
 
 describe('suggestRest', () => {
@@ -51,5 +52,11 @@ describe('suggestRest', () => {
     // Regression: the old logic returned 180s for reps<=5 && rpe<8. The fix is
     // that rep range alone determines the band.
     expect(suggestRest(3, squat)).toBe(240);
+  });
+
+  it('adds 60s for the real deadlift exercises in the library', () => {
+    expect(suggestRest(5, EXERCISES.deadlift)).toBe(300);
+    expect(suggestRest(5, EXERCISES.pausedDeadlift)).toBe(300);
+    expect(suggestRest(5, EXERCISES.squat)).toBe(240);
   });
 });

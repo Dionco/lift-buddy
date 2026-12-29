@@ -42,7 +42,7 @@ interface UIExercise {
   isMainLift: boolean;
   /** Parent lift id when this is a Variation (per ADR-0009). Drives the
    *  deadlift surcharge on rest suggestions. */
-  relatedTo?: string;
+  relatedTo?: TrainingExercise['relatedTo'];
   muscles: string[];
   prescription?: { sets: number; reps: string; rpeTarget?: number; notes?: string };
   /** Weight derived from `prescription.loadPercentage × TrainingMax`, rounded
@@ -138,12 +138,8 @@ function buildInitial(
         const fallbackReps = useTopAnchor
           ? prescribedRepsLB
           : (prevSet?.reps ? String(prevSet.reps) : prescribedRepsLB);
-        // RPE per ADR-0006 must come from explicit lifter input. We do NOT
-        // pre-fill from prescription.rpeTarget — that would silently contaminate
-        // the Fatigue Signal (RPE drift on same load/reps). For accessories,
-        // surfacing the previous logged RPE is an observation (not a prescription
-        // value), so it's an acceptable visual hint; for mains we leave it unset.
-        const fallbackRpe = !useTopAnchor && prevSet?.rpe ? prevSet.rpe : 0;
+        // RPE is never pre-filled, not even from last session (ADR-0006): one
+        // tap would otherwise log a rating the lifter did not give.
         return {
           id: `${exId}-${i + 1}`,
           weight:
@@ -156,7 +152,7 @@ function buildInitial(
             s.reps > 0
               ? String(s.reps)
               : fallbackReps ?? '',
-          rpe: s.rpe || fallbackRpe,
+          rpe: s.rpe,
           done: s.completed,
           programRPE: pe?.prescription?.rpeTarget,
         };
@@ -931,7 +927,7 @@ export function ActiveWorkout({
     if (nextDone && set) {
       const r = parseInt(set.reps, 10);
       if (Number.isFinite(r) && r > 0) {
-        const rest = suggestRest(r, ex);
+        const rest = suggestRest(r, ex && { id: ex.exerciseId, relatedTo: ex.relatedTo });
         setRestSuggested(rest);
         startRest(rest);
       }
@@ -1000,15 +996,9 @@ export function ActiveWorkout({
       ? String(prevSet.reps)
       : ex.prescription?.reps ?? (ex.prevTop ? String(ex.prevTop.reps) : '');
     const repsParsed = parseInt(reps, 10);
-    // ADR-0006: tapping TARGET is explicit consent, so prescribed/prev RPE can
-    // be applied — but we never invent a default 7. If no source has an rpe,
-    // the lifter must still pick one on the numpad before logging.
-    const rpe = prevSet?.rpe ?? ex.prescription?.rpeTarget ?? ex.prevTop?.rpe ?? 0;
-    const uiPatch: Partial<UISet> = { weight, reps };
-    if (rpe > 0) uiPatch.rpe = rpe;
-    updateSetLocal(exId, setId, uiPatch);
+    // TARGET fills weight and reps only. The lifter always picks the RPE (ADR-0006).
+    updateSetLocal(exId, setId, { weight, reps });
     const patch: Partial<SetLog> = {};
-    if (rpe > 0) patch.rpe = rpe;
     if (prevSet) patch.weight = prevSet.weight;
     else if (targetWeight != null) patch.weight = targetWeight;
     if (Number.isFinite(repsParsed)) patch.reps = repsParsed;
@@ -1123,7 +1113,7 @@ export function ActiveWorkout({
       rpe: set.rpe,
       timestamp: Date.now(),
     });
-    const rest = suggestRest(parseInt(set.reps, 10), ex);
+    const rest = suggestRest(parseInt(set.reps, 10), { id: ex.exerciseId, relatedTo: ex.relatedTo });
     setRestSuggested(rest);
     startRest(rest);
     // Advance to next set within block, else first set of next block.
