@@ -1,99 +1,170 @@
 {
-  "version": 1,
   "skills": {
     "caveman": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/productivity/caveman/SKILL.md",
-      "computedHash": "934433479903febc585bf6deb5f0cebc63137e3f86b7babe0aab1ecb94d6d7a4"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "commit": "033b4aa63209158a6a8dd90c8a20bc2e782efbca",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "diagnose": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/diagnose/SKILL.md",
-      "computedHash": "15939a26f86edec2d4862042b8564e5a062cb81d04e047a0cea6305c8830b5f5"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "frontend-design": {
+      "computedHash": "",
       "source": "anthropics/skills",
-      "sourceType": "github",
-      "computedHash": "063a0e6448123cd359ad0044cc46b0e490cc7964d45ef4bb9fd842bd2ffbca67"
+      "sourceType": "github"
     },
     "grill-me": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/productivity/grill-me/SKILL.md",
-      "computedHash": "784f0dbb7403b0f00324bce9a112f715342777a0daee7bbb7385f9c6f0a170ea"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "grill-with-docs": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
-      "computedHash": "a5c65e76275008b469962f7bee8b34866f1c9b0709f4886e71c8e731735640e4"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "handoff": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/productivity/handoff/SKILL.md",
-      "computedHash": "1a78d774f8a59db5daa6e65e20a6596872fa8cde769f9a6e3a09b678dd5ae8cc"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "627cccb231eb9d83bd38ef8bcdbbae0fca7d3048",
+      "computedHash": "77b975e324b7d5d523d77ed2865c40c96e9175da189f3585ed8adbacb76dfd31",
+      "ref": "main",
+      "skillPath": ".claude/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
     },
     "improve-codebase-architecture": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "computedHash": "ef32aea0a8fab9b365ff9e08a95f8d353e20ca21ea46ec2e73587c86dd341351"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "ponytail": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-audit": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "20dca08a5d047285c61702d496317eb84f501bbd573a45f3c8f93fdb3cecde4c",
+      "skillPath": "skills/ponytail-audit/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-debt": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "6bcafbbd5d7ab3c09fbe1b040c2c8f3d0aae3c7e6e24339be253af354ab5cacd",
+      "skillPath": "skills/ponytail-debt/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-gain": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "8dc7d5a5314e0720ff2e2b740486314b4607765181ede820f6b7e86a3d5fd814",
+      "skillPath": "skills/ponytail-gain/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-help": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "9e9a4a4b9a6f2b10d136e3336f06ed8cbcde047c96e585b010d5e2ca2df15bbd",
+      "skillPath": "skills/ponytail-help/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-review": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "d3129d8175cfd80911ffae9c0ee8685688a679dbe5c02428fc2bbce6de8e900d",
+      "skillPath": "skills/ponytail-review/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-task-to-pr": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "5a84266856443249609b9901f30fc5e9c9c9dfc8b00769e2aec54026c88766ba",
+      "skillPath": "skills/ponytail-task-to-pr/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "prototype": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/prototype/SKILL.md",
-      "computedHash": "e4d0c8f8cb3fc096ee99405a15491da466545cf4a3694bee5a0c9db2fa621a43"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "setup-matt-pocock-skills": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
-      "computedHash": "0164a8b1ef998abca426056c6ed8a7716a9d4692fc6daa5378f68381a6dafd24"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "taste-copywriting": {
+      "commit": "033b4aa63209158a6a8dd90c8a20bc2e782efbca",
+      "computedHash": "a28154560b68fb4e0c659df38eee0569394133d0bb15ab16b6d527a295ed11b0",
+      "skillPath": "skills/taste-copywriting/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "tdd": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/tdd/SKILL.md",
-      "computedHash": "15a7b5e36383ebadb2dec5e586679e55e9663d292da418926b8da6fc0ef27d84"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "to-issues": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/to-issues/SKILL.md",
-      "computedHash": "47f648f3414848ccfc62cb41d2828b7e575fb5e7cbd6c4bdf630c063b5dc5e82"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "to-prd": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/to-prd/SKILL.md",
-      "computedHash": "6d741474efd4bc3db55fabc2722ed78ca9c374cabcb6212936d79d4fd4a30fcb"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "triage": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/triage/SKILL.md",
-      "computedHash": "2b6efb6da12d92551772fcc04acf331f4e0e6f7bd9d4cb23ce0b301e0b128feb"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "vercel-react-best-practices": {
+      "computedHash": "",
       "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
-      "computedHash": "bbc31a48537b473ff4feea6360ef0de3bfdcbef26c14f4967a5deefe8ca801d3"
+      "sourceType": "github"
     },
     "write-a-skill": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/productivity/write-a-skill/SKILL.md",
-      "computedHash": "b44d8aab2ead83c716e01af4c9a24ccc4575ce70ad58ec4f1749fb88c9cc82ba"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "zoom-out": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/engineering/zoom-out/SKILL.md",
-      "computedHash": "8357aeaece3b709c442eab67e64b86844e05e2f1ea95b109565eba50b6def36e"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

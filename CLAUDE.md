@@ -63,6 +63,16 @@ For focused domain consultations during development, use the `/plift` skill.
 
 ## Agent skills
 
+### Installed skills
+
+Skill files live in `.claude/skills/` (gitignored) and are pinned in `skills-lock.json`. Taste (`/design-taste-frontend`, `/taste-copywriting`), Impeccable (`/impeccable`) and Ponytail (`/ponytail`, `/ponytail-review`, ...) are restored by the cloud environment's setup script. To restore them elsewhere:
+
+```bash
+npx -y skills@1.13.0 install --frozen-lockfile -a claude-code
+```
+
+This exits 1 because the older entries in the lockfile have no pinned hash; the skills above are still restored.
+
 ### Issue tracker
 
 GitHub Issues at `Dionco/lift-buddy`, accessed via the `gh` CLI. See `docs/agents/issue-tracker.md`.
