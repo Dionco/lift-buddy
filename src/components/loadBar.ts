@@ -8,12 +8,12 @@ export const HANDS = [[25, 88], [69, 88]] as const;
 const BUDDY_LEFT = 5;
 const BUDDY_RIGHT = 89;
 const GAP = 7;
-/** Every movement ends within this time (ADR-0015). */
-const MAX = 4950;
+/** When the buddy lands at the latest. A full bar gets a little longer, but all of it ends within five seconds (ADR-0015). */
+const LANDS = 3850;
+const LANDS_FULL = 4610;
 const WAIT = 250;
 const CROUCH = 130;
-const SETTLE = 340;
-export const BUMPER_ROLLS = 1100;
+export const SETTLE = 340;
 
 const heft = (kg: number) => Math.min(1, 0.15 + kg / 29);
 /** These it throws with one hand. */
@@ -23,7 +23,7 @@ const isLight = (kg: number) => kg <= 5;
  * When each plate comes in, is set, moves again and hits, and when the buddy jumps. In milliseconds.
  * `way` is how far off the page a plate starts, and `rest` where the buddy sets itself for the push.
  */
-export function loadingTimes(plates: DrawnPlate[], width: number, withBumper: boolean) {
+export function loadingTimes(plates: DrawnPlate[], width: number) {
   const last = plates.length - 1;
   const trips = plates.map((plate, i) => {
     const stop = plate.x + plate.width + GAP - BUDDY_LEFT;
@@ -45,7 +45,7 @@ export function loadingTimes(plates: DrawnPlate[], width: number, withBumper: bo
   });
   const from = trips[last].ends;
   const flight = 400 + 0.75 * from;
-  const room = MAX - WAIT - CROUCH - flight - Math.max(SETTLE, withBumper ? BUMPER_ROLLS : 0);
+  const room = (plates.length > 5 ? LANDS_FULL : LANDS) - WAIT - CROUCH - flight;
   const speed = Math.min(1, room / trips.reduce((sum, { comes, sets, moves, stays, back }) => sum + comes + sets + moves + stays + back, 0));
   let at = WAIT;
   const next = (time: number) => (at += time * speed);
@@ -75,10 +75,10 @@ const track = (keys: Key[]) => (t: number) => {
  * The buddy carries the plates on from the right and puts them on the bar, jumps over them to its
  * place, and holds on to the bar. Heavy plates take both hands and a push; small ones it throws.
  * It only moves what LoadedBar has drawn, so without this the bar is simply loaded.
- * Starts when the bar is in view. Returns what stops it. `onLoaded` runs when the buddy lands.
+ * Starts when the bar is in view. Returns what stops it.
  */
-export function loadBar(svg: SVGSVGElement, plates: DrawnPlate[], withBumper: boolean, onLoaded: () => void) {
-  const { trips, from, crouch, jump, land } = loadingTimes(plates, svg.viewBox.baseVal.width, withBumper);
+export function loadBar(svg: SVGSVGElement, plates: DrawnPlate[]) {
+  const { trips, from, crouch, jump, land } = loadingTimes(plates, svg.viewBox.baseVal.width);
   const end = land + SETTLE;
   const first = trips[0].stop + trips[0].way;
 
@@ -179,9 +179,7 @@ export function loadBar(svg: SVGSVGElement, plates: DrawnPlate[], withBumper: bo
   /** The middle of the head, that it turns around in the air. */
   const middle = [47, 40];
 
-  const clock = svg.animate(null, land);
   const animations = [
-    clock,
     film(part('.bar-buddy'), 0, end, (t) => {
       const [lean, flat] = atShape(t);
       // Around the middle of its foot: see the transform-origin in LoadedBar.
@@ -211,7 +209,6 @@ export function loadBar(svg: SVGSVGElement, plates: DrawnPlate[], withBumper: bo
     }),
   ];
   animations.forEach((animation) => animation.pause());
-  clock.onfinish = onLoaded;
 
   // Not behind the button at the bottom of the page.
   const view = new IntersectionObserver(([entry]) => {

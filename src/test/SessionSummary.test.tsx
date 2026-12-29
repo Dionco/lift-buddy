@@ -111,10 +111,10 @@ describe('SessionSummary', () => {
       finish(null, [single(EXERCISES.squat, 150), single(EXERCISES.bench, 110), single(EXERCISES.deadlift, 180)]);
       expect(screen.getAllByRole('button', { name: /^Share/ })).toHaveLength(2);
       let inPicture: number | undefined;
-      vi.mocked(shareBest).mockImplementationOnce(async (bar) => { inPicture = bar.querySelectorAll('.buddy, .bumper').length; });
+      vi.mocked(shareBest).mockImplementationOnce(async (bar) => { inPicture = bar.querySelectorAll('.buddy').length; });
       tap('Share your new best, Bench Press');
       expect(shareBest).toHaveBeenCalledWith(expect.anything(), { lift: 'Bench Press', weight: 110, reps: 1 });
-      expect(inPicture).toBe(2);
+      expect(inPicture).toBe(1);
       await waitFor(() => expect(buddies()).toBe(1));
     });
 
@@ -134,16 +134,13 @@ describe('SessionSummary', () => {
       // It has left the bar: there is one buddy at a time.
       expect(document.querySelectorAll('[aria-label^="Plates"] .buddy')).toHaveLength(0);
       expect(buddies()).toBe(1);
+      // Back on the bar, without loading it again. jsdom has no animations, so this one counts them.
+      const animate = vi.fn();
+      Element.prototype.animate = animate;
       tap('Close');
-      // Back on the bar, without coming up again.
-      expect(document.querySelectorAll('.buddy-still[aria-label^="Plates"] .buddy')).toHaveLength(1);
-    });
-
-    it('sends Bumper to each training max that went up, and only those', () => {
-      const last = canditoHybridProgram.blocks.length - 1;
-      finish([last, 1, 4], [single(EXERCISES.squat, 185, 10), single(EXERCISES.bench, 120, 10), single(EXERCISES.deadlift, 215, 10)]);
-      const withBumper = [...document.querySelectorAll('.bumper')].map((b) => b.closest('li')?.textContent);
-      expect(withBumper).toEqual(['SquatWas 180 kg185 kg']);
+      delete (Element.prototype as Partial<Element>).animate;
+      expect(animate).not.toHaveBeenCalled();
+      expect(document.querySelectorAll('[aria-label^="Plates"] .buddy')).toHaveLength(1);
     });
 
     it('stays away when it is switched off', () => {

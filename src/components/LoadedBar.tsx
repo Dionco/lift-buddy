@@ -1,7 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { platesPerSide } from '@/lib/workoutPlan';
 import { Buddy } from './Buddy';
-import { Bumper } from './Bumper';
 import { HANDS, loadBar } from './loadBar';
 
 /** Width and height per plate: real proportions, but wide enough for the number. */
@@ -19,8 +18,7 @@ function drawPlates(weight: number) {
     end += width + 4;
     return { kg, x, width, height };
   });
-  // Bumper stands on the floor, if the plates leave room.
-  return plates && { plates, end, roomForBumper: end <= 314 };
+  return plates && { plates, end };
 }
 
 /** Three fingers over the edge of what it holds, drawn around (0, 0). The white edge keeps black apart from black. */
@@ -36,24 +34,21 @@ function Hand() {
 /**
  * One end of the bar as it was loaded, from edge to edge of the page. Pale is
  * recorded, solid is a new best. Nothing when the weight can't be loaded exactly.
- * `withBuddy`: the buddy puts the plates on and holds the bar, and Bumper joins it on the floor if there is room.
+ * `withBuddy`: the buddy puts the plates on and holds the bar.
  * `still`: the plates are on, and nothing moves.
  */
 export function LoadedBar({ weight, isBest, withBuddy, still }: { weight: number; isBest: boolean; withBuddy: boolean; still?: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
   const loading = withBuddy && !still && 'animate' in Element.prototype && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const [loaded, setLoaded] = useState(false);
   // Before the first paint, or the plates would be there for a moment.
   useLayoutEffect(() => {
     const drawn = drawPlates(weight);
-    if (!loading || !drawn) return;
-    setLoaded(false);
-    return loadBar(svg.current!, drawn.plates, drawn.roomForBumper, () => setLoaded(true));
+    if (loading && drawn) return loadBar(svg.current!, drawn.plates);
   }, [loading, weight]);
 
   const drawn = drawPlates(weight);
   if (!drawn) return null;
-  const { plates, end, roomForBumper } = drawn;
+  const { plates, end } = drawn;
   const sleeveEnd = Math.max(330, end + 22);
   return (
     <svg
@@ -61,7 +56,7 @@ export function LoadedBar({ weight, isBest, withBuddy, still }: { weight: number
       role="img"
       aria-label={`Plates on each side: ${plates.map(({ kg }) => kg).join(', ')} kg`}
       viewBox={`0 0 ${Math.max(393, sleeveEnd + 8)} 176`}
-      className={`-mx-5 my-3 block w-[calc(100%+40px)] max-w-none ${still ? 'buddy-still' : ''} ${loading ? 'overflow-visible [clip-path:inset(-130px_0_0)]' : ''}`}
+      className={`-mx-5 my-3 block w-[calc(100%+40px)] max-w-none ${loading ? 'overflow-visible [clip-path:inset(-130px_0_0)]' : ''}`}
     >
       <g className="bar">
         <g className="fill-faint">
@@ -91,8 +86,6 @@ export function LoadedBar({ weight, isBest, withBuddy, still }: { weight: number
       {withBuddy && HANDS.map(([x, y]) => (
         <g key={x} transform={`translate(${x} ${y})`}><g className="bar-hand"><Hand /></g></g>
       ))}
-      {/* On the floor under the sleeve, so it doesn't read as one more plate on the bar. */}
-      {withBuddy && roomForBumper && (loaded || !loading) && <g transform="translate(352 138)"><Bumper /></g>}
     </svg>
   );
 }
