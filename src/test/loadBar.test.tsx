@@ -63,15 +63,43 @@ describe('the buddy loads the bar', () => {
   });
 });
 
-it('is done within five seconds, however many plates there are', () => {
-  for (let count = 1; count <= 10; count++) {
-    const plates = Array.from({ length: count }, (_, i) => ({ x: 112 + 40 * i, width: 36 }));
-    const { trips, land } = loadingTimes(plates, Math.max(393, 112 + 40 * count + 30));
-    trips.forEach(({ start, hit }, i) => {
-      expect(hit).toBeGreaterThan(start);
-      if (i) expect(start).toBeGreaterThan(trips[i - 1].hit);
+describe('the times', () => {
+  const load = (kgs: number[]) => {
+    let end = 112;
+    const plates = kgs.map((kg) => {
+      const x = end;
+      end += 40;
+      return { kg, x, width: 36, height: kg > 5 ? 168 : 76 };
     });
-    // Bumper needs 1.1 seconds, and has room next to at most five plates.
-    expect(land + (count <= 5 ? 1100 : 260), `${count} plates`).toBeLessThan(5000);
-  }
+    return loadingTimes(plates, Math.max(393, end + 30), end <= 314);
+  };
+
+  it.each([25, 1.25])('are over within five seconds, however many plates of %s kg there are', (kg) => {
+    for (let count = 1; count <= 10; count++) {
+      const { trips, crouch, land } = load(Array(count).fill(kg));
+      trips.forEach(({ start, set, go, hit, leave, end }, i) => {
+        expect(set).toBeGreaterThanOrEqual(start);
+        expect(go).toBeGreaterThanOrEqual(set);
+        expect(hit).toBeGreaterThan(go);
+        expect(leave).toBeGreaterThan(hit);
+        expect(end).toBe(trips[i + 1]?.start ?? crouch);
+      });
+      expect(land + (count <= 5 ? 1100 : 340), `${count} plates`).toBeLessThan(5000);
+    }
+  });
+
+  it('take longer for a heavy plate, which it pushes, than for a small one, which it throws', () => {
+    const [heavy, light] = [load([25]).trips[0], load([1.25]).trips[0]];
+    expect(light.isThrown).toBe(true);
+    expect(heavy.isThrown).toBe(false);
+    expect(heavy.hit - heavy.start).toBeGreaterThan(1.3 * (light.hit - light.start));
+  });
+});
+
+it('has its hands on the bar in the still drawing too, but only with the buddy', () => {
+  const hands = () => document.querySelectorAll('.bar-hand').length;
+  const { rerender } = render(<LoadedBar weight={140} isBest withBuddy still />);
+  expect(hands()).toBe(2);
+  rerender(<LoadedBar weight={140} isBest withBuddy={false} />);
+  expect(hands()).toBe(0);
 });
