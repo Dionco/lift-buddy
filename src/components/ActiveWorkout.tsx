@@ -15,6 +15,7 @@ import {
   type AccessorySuggestion,
 } from '@/lib/progressSignal';
 import { calculatePrescribedWeight } from '@/lib/loadCalc';
+import { findDayById } from '@/lib/programCursor';
 import { computeNumpadScrollDelta } from '@/lib/numpadScroll';
 import { AddExerciseSheet } from './AddExerciseSheet';
 import { Swipeable } from './Swipeable';
@@ -74,15 +75,7 @@ function buildInitial(
   loadingIncrement: number,
 ): UIExercise[] {
   if (!activeSessionExercises) return [];
-  const programDay =
-    programDayId &&
-    program.blocks[program.currentBlockIndex]?.weeks[program.currentWeekIndex]?.days[
-      program.currentDayIndex
-    ]?.id === programDayId
-      ? program.blocks[program.currentBlockIndex].weeks[program.currentWeekIndex].days[
-          program.currentDayIndex
-        ]
-      : undefined;
+  const programDay = programDayId ? findDayById(program, programDayId)?.day : undefined;
 
   // Track which programDay exercises have been matched. The same exercise can
   // appear multiple times in one day (ascending triples, MR-sets + back-off) —
@@ -856,11 +849,12 @@ export function ActiveWorkout({
     onStatsChange?.({ doneSets, totalSets, currentExerciseName: currentExName });
   }, [doneSets, totalSets, currentExName, onStatsChange]);
 
-  const setIndexFromId = (setId: string): number => {
-    const parts = setId.split('-');
-    const n = parseInt(parts[1] ?? '1', 10);
-    return Number.isFinite(n) ? n - 1 : 0;
-  };
+  const findSet = (exId: number, setId: string) =>
+    exercises.find((e) => e.exId === exId)?.sets.find((s) => s.id === setId);
+
+  /** The set's current position, which is also its index in the store. */
+  const setIndexFromId = (exId: number, setId: string): number =>
+    exercises.find((e) => e.exId === exId)?.sets.findIndex((s) => s.id === setId) ?? -1;
 
   const updateSetLocal = (exId: number, setId: string, patch: Partial<UISet>) => {
     setExercises((prev) =>
@@ -883,58 +877,36 @@ export function ActiveWorkout({
   };
 
   const handleToggleDone = (exId: number, setId: string) => {
-    const currentEx = exercises.find((e) => e.exId === exId);
-    const currentSet = currentEx?.sets.find((s) => s.id === setId);
+    const ex = exercises.find((e) => e.exId === exId);
+    const set = findSet(exId, setId);
+    if (!set) return;
     // ADR-0006: a set is not "logged and counted" until the lifter has picked
     // weight, reps, and RPE. Toggling-to-done is blocked if any are missing.
     // Toggling-to-not-done is always allowed.
-    if (currentSet && !currentSet.done) {
-      const w = parseFloat(currentSet.weight);
-      const r = parseInt(currentSet.reps, 10);
+    const w = parseFloat(set.weight);
+    const r = parseInt(set.reps, 10);
+    if (!set.done) {
       if (!Number.isFinite(w) || w <= 0) return;
       if (!Number.isFinite(r) || r <= 0) return;
-      if (currentSet.rpe <= 0) {
+      if (set.rpe <= 0) {
         // Auto-focus the row so the lifter can pick an RPE on the numpad.
         setActive({ exId, setId, field: 'reps' });
         return;
       }
     }
-    let nextDone = false;
-    setExercises((prev) =>
-      prev.map((ex) =>
-        ex.exId !== exId
-          ? ex
-          : {
-              ...ex,
-              sets: ex.sets.map((s) => {
-                if (s.id !== setId) return s;
-                nextDone = !s.done;
-                return { ...s, done: nextDone };
-              }),
-            },
-      ),
-    );
-    const ex = exercises.find((e) => e.exId === exId);
-    const set = ex?.sets.find((s) => s.id === setId);
-    const setIndex = setIndexFromId(setId);
-    const updates: Partial<SetLog> = { completed: nextDone };
-    if (set) {
-      const w = parseFloat(set.weight);
-      const r = parseInt(set.reps, 10);
-      if (Number.isFinite(w)) updates.weight = w;
-      if (Number.isFinite(r)) updates.reps = r;
-      updates.rpe = set.rpe;
-      updates.timestamp = Date.now();
-    }
-    updateSetInStore(exId, setIndex, updates);
+    // Decide here, not inside a setState updater: React may run that after the
+    // store write below, which then saves the old value.
+    const nextDone = !set.done;
+    updateSetLocal(exId, setId, { done: nextDone });
+    const updates: Partial<SetLog> = { completed: nextDone, rpe: set.rpe, timestamp: Date.now() };
+    if (Number.isFinite(w)) updates.weight = w;
+    if (Number.isFinite(r)) updates.reps = r;
+    updateSetInStore(exId, setIndexFromId(exId, setId), updates);
 
-    if (nextDone && set) {
-      const r = parseInt(set.reps, 10);
-      if (Number.isFinite(r) && r > 0) {
-        const rest = suggestRest(r, ex);
-        setRestSuggested(rest);
-        startRest(rest);
-      }
+    if (nextDone) {
+      const rest = suggestRest(r, ex);
+      setRestSuggested(rest);
+      startRest(rest);
     }
   };
 
@@ -944,13 +916,12 @@ export function ActiveWorkout({
       prev.map((ex) => {
         if (ex.exId !== exId) return ex;
         const last = ex.sets[ex.sets.length - 1];
-        const n = ex.sets.length + 1;
         return {
           ...ex,
           sets: [
             ...ex.sets,
             {
-              id: `${exId}-${n}`,
+              id: `${exId}-added-${Date.now()}`,
               weight: last?.weight ?? '',
               reps: '',
               // rpe=0 sentinel per ADR-0006. The lifter picks it on the numpad
@@ -966,8 +937,7 @@ export function ActiveWorkout({
   };
 
   const handleDeleteSet = (exId: number, setId: string) => {
-    const setIndex = setIndexFromId(setId);
-    removeSetFromStore(exId, setIndex);
+    removeSetFromStore(exId, setIndexFromId(exId, setId));
     setExercises((prev) =>
       prev.map((ex) =>
         ex.exId !== exId ? ex : { ...ex, sets: ex.sets.filter((s) => s.id !== setId) },
@@ -984,34 +954,31 @@ export function ActiveWorkout({
   const handleApplyTarget = (exId: number, setId: string) => {
     const ex = exercises.find((e) => e.exId === exId);
     if (!ex) return;
-    const setIndex = setIndexFromId(setId);
+    const setIndex = setIndexFromId(exId, setId);
     // Accessory lifts pull from the matching set of the previous session; main
     // lifts pull from the prescription (sets × prescribed reps @ rpeTarget,
     // with weight from the explicit prescribed weight when present, else from
     // the previous top set as a fallback for RPE-only prescriptions).
     const prevSet = !isMainOrVariation(ex) ? ex.prevSets[setIndex] : undefined;
-    const targetWeight = ex.prescribedWeight ?? ex.prevTop?.weight ?? null;
-    const weight = prevSet
-      ? String(prevSet.weight)
-      : targetWeight != null
-        ? String(targetWeight)
-        : '';
-    const reps = prevSet
-      ? String(prevSet.reps)
-      : ex.prescription?.reps ?? (ex.prevTop ? String(ex.prevTop.reps) : '');
-    const repsParsed = parseInt(reps, 10);
+    const weight = prevSet?.weight ?? ex.prescribedWeight ?? ex.prevTop?.weight ?? 0;
+    const reps = prevSet?.reps ?? parseInt(ex.prescription?.reps ?? `${ex.prevTop?.reps}`, 10);
     // ADR-0006: tapping TARGET is explicit consent, so prescribed/prev RPE can
     // be applied — but we never invent a default 7. If no source has an rpe,
     // the lifter must still pick one on the numpad before logging.
     const rpe = prevSet?.rpe ?? ex.prescription?.rpeTarget ?? ex.prevTop?.rpe ?? 0;
-    const uiPatch: Partial<UISet> = { weight, reps };
-    if (rpe > 0) uiPatch.rpe = rpe;
-    updateSetLocal(exId, setId, uiPatch);
+    // Only fill in what is known; the rest keeps what the lifter entered.
     const patch: Partial<SetLog> = {};
-    if (rpe > 0) patch.rpe = rpe;
-    if (prevSet) patch.weight = prevSet.weight;
-    else if (targetWeight != null) patch.weight = targetWeight;
-    if (Number.isFinite(repsParsed)) patch.reps = repsParsed;
+    const uiPatch: Partial<UISet> = {};
+    if (weight > 0) {
+      patch.weight = weight;
+      uiPatch.weight = String(weight);
+    }
+    if (reps > 0) {
+      patch.reps = reps;
+      uiPatch.reps = String(reps);
+    }
+    if (rpe > 0) patch.rpe = uiPatch.rpe = rpe;
+    updateSetLocal(exId, setId, uiPatch);
     updateSetInStore(exId, setIndex, patch);
   };
 
@@ -1026,85 +993,49 @@ export function ActiveWorkout({
     return inputs;
   }, [exercises]);
 
-  const handleNumpadKey = (key: string) => {
+  /** Put a new weight or reps value in the active set, on screen and in the store. */
+  const writeActiveField = (value: string) => {
     if (!active) return;
     const { exId, setId, field } = active;
-    const shouldReplace = replaceOnKeyRef.current;
-    let nextValue = '';
-    setExercises((prev) =>
-      prev.map((ex) => {
-        if (ex.exId !== exId) return ex;
-        return {
-          ...ex,
-          sets: ex.sets.map((s) => {
-            if (s.id !== setId) return s;
-            const cur = s[field];
-            let next: string;
-            if (key === 'back') {
-              next = cur.slice(0, -1);
-            } else if (key === '.') {
-              if (field === 'reps') return s;
-              if (shouldReplace) next = '0.';
-              else if (cur.includes('.')) return s;
-              else next = cur + '.';
-            } else {
-              // Numeric key — first press after focus replaces the (possibly
-              // pre-filled) value so the user can just type their own.
-              next = shouldReplace ? key : cur + key;
-            }
-            nextValue = next;
-            return { ...s, [field]: next };
-          }),
-        };
-      }),
-    );
+    const numeric = parseFloat(value) || 0;
+    // Without a weight or reps the set no longer counts as logged (ADR-0006).
+    const done = !!findSet(exId, setId)?.done && numeric > 0;
+    updateSetLocal(exId, setId, { [field]: value, done });
+    updateSetInStore(exId, setIndexFromId(exId, setId), { [field]: numeric, completed: done });
     replaceOnKeyRef.current = false;
-    const setIndex = setIndexFromId(setId);
-    const numeric = field === 'weight' ? parseFloat(nextValue) : parseInt(nextValue, 10);
-    if (Number.isFinite(numeric)) {
-      updateSetInStore(exId, setIndex, { [field]: numeric });
-    } else if (nextValue === '') {
-      updateSetInStore(exId, setIndex, { [field]: 0 });
+  };
+
+  const handleNumpadKey = (key: string) => {
+    if (!active) return;
+    const cur = findSet(active.exId, active.setId)?.[active.field] ?? '';
+    const shouldReplace = replaceOnKeyRef.current;
+    if (key === 'back') {
+      writeActiveField(cur.slice(0, -1));
+    } else if (key === '.') {
+      if (active.field === 'reps') return;
+      if (shouldReplace) writeActiveField('0.');
+      else if (!cur.includes('.')) writeActiveField(cur + '.');
+    } else {
+      // Numeric key — first press after focus replaces the (possibly
+      // pre-filled) value so the user can just type their own.
+      writeActiveField(shouldReplace ? key : cur + key);
     }
   };
 
   const handleInc = (delta: number) => {
     if (!active) return;
-    const { exId, setId, field } = active;
-    let nextValue = '';
-    setExercises((prev) =>
-      prev.map((ex) => {
-        if (ex.exId !== exId) return ex;
-        return {
-          ...ex,
-          sets: ex.sets.map((s) => {
-            if (s.id !== setId) return s;
-            if (field === 'weight') {
-              const v = parseFloat(s.weight) || 0;
-              const next = Math.max(0, +(v + delta).toFixed(2));
-              nextValue = String(next);
-              return { ...s, weight: nextValue };
-            }
-            const v = parseInt(s.reps, 10) || 0;
-            const next = Math.max(0, v + Math.round(delta));
-            nextValue = String(next);
-            return { ...s, reps: nextValue };
-          }),
-        };
-      }),
-    );
-    replaceOnKeyRef.current = false;
-    const setIndex = setIndexFromId(setId);
-    const numeric = field === 'weight' ? parseFloat(nextValue) : parseInt(nextValue, 10);
-    if (Number.isFinite(numeric)) {
-      updateSetInStore(exId, setIndex, { [field]: numeric });
-    }
+    const cur = findSet(active.exId, active.setId)?.[active.field] ?? '';
+    const next =
+      active.field === 'weight'
+        ? +((parseFloat(cur) || 0) + delta).toFixed(2)
+        : (parseInt(cur, 10) || 0) + Math.round(delta);
+    writeActiveField(String(Math.max(0, next)));
   };
 
   const handleRPE = (rpe: number) => {
     if (!active) return;
     updateSetLocal(active.exId, active.setId, { rpe });
-    const setIndex = setIndexFromId(active.setId);
+    const setIndex = setIndexFromId(active.exId, active.setId);
     updateSetInStore(active.exId, setIndex, { rpe });
   };
 
@@ -1115,7 +1046,7 @@ export function ActiveWorkout({
     if (!set || !parseFloat(set.weight) || !parseInt(set.reps, 10) || set.rpe <= 0) return;
     // Mark done, persist, suggest rest, advance to next set.
     updateSetLocal(active.exId, active.setId, { done: true });
-    const setIndex = setIndexFromId(active.setId);
+    const setIndex = setIndexFromId(active.exId, active.setId);
     updateSetInStore(active.exId, setIndex, {
       completed: true,
       weight: parseFloat(set.weight),

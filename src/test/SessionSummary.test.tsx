@@ -76,7 +76,6 @@ function makeSession(overrides: Partial<Session> = {}): Session {
 
 interface MockStoreState {
   program: typeof mockProgram;
-  finishSession: ReturnType<typeof vi.fn>;
   advanceProgramCursor: ReturnType<typeof vi.fn>;
   setProgramCursor: ReturnType<typeof vi.fn>;
   restartProgram: ReturnType<typeof vi.fn>;
@@ -86,7 +85,6 @@ interface MockStoreState {
 function mockStore(): MockStoreState {
   const state: MockStoreState = {
     program: mockProgram,
-    finishSession: vi.fn(),
     advanceProgramCursor: vi.fn(() => ({ blockBoundaryCrossed: false, programComplete: false })),
     setProgramCursor: vi.fn(),
     restartProgram: vi.fn(),
@@ -98,15 +96,12 @@ function mockStore(): MockStoreState {
   return state;
 }
 
-describe('SessionSummary save button', () => {
+describe('SessionSummary close buttons', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('saves and closes when a non-program (empty) workout is finished', async () => {
-    // Regression: previously the only visible save button was disabled when
-    // session.programDayId was missing, so empty-workout sessions could never
-    // be persisted from the Summary screen.
+  it('closes without advancing when a non-program (empty) workout is finished', async () => {
     const state = mockStore();
     const onClose = vi.fn();
     const user = userEvent.setup();
@@ -123,7 +118,6 @@ describe('SessionSummary save button', () => {
 
     await user.click(saveButton);
 
-    expect(state.finishSession).toHaveBeenCalledTimes(1);
     expect(state.advanceProgramCursor).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -145,12 +139,11 @@ describe('SessionSummary save button', () => {
     });
     await user.click(advanceButton);
 
-    expect(state.finishSession).toHaveBeenCalledTimes(1);
     expect(state.advanceProgramCursor).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('saves without advancing when the secondary button is tapped on a program-day workout', async () => {
+  it('closes without advancing when the secondary button is tapped on a program-day workout', async () => {
     const state = mockStore();
     const onClose = vi.fn();
     const user = userEvent.setup();
@@ -167,7 +160,6 @@ describe('SessionSummary save button', () => {
     });
     await user.click(saveOnlyButton);
 
-    expect(state.finishSession).toHaveBeenCalledTimes(1);
     expect(state.advanceProgramCursor).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
   });

@@ -11,6 +11,10 @@ export type AdvanceCursorResult = Pick<NextCursorResult, 'blockBoundaryCrossed' 
  *  assigns the per-log `id` internally — callers don't need to mint one. */
 export type ExerciseLogInput = Omit<ExerciseLog, 'id'>;
 
+/** Finishing longer than this after the last logged set means the workout was
+ *  left open, so it ended at that set. */
+const LEFT_OPEN_MS = 3 * 60 * 60 * 1000;
+
 let logIdCounter = 0;
 /** Stable per-log id. Combines time + monotonic counter so multiple logs
  *  created within the same millisecond (e.g. when startSession spreads a
@@ -44,6 +48,7 @@ interface TrainingState {
    *  cancelSession, and startSession. See ADR-0014. */
   restEndsAt: number | null;
 
+  /** No-op while a session is active: finish or cancel that one first. */
   startSession: (workoutName?: string, programDayId?: string, exercises?: ExerciseLogInput[]) => void;
   setReadiness: (readiness: ReadinessCheckIn) => void;
   addExercise: (exerciseLog: ExerciseLogInput) => void;
@@ -55,7 +60,9 @@ interface TrainingState {
    *  either index is out of range, or there is no active session. */
   reorderExercises: (fromIndex: number, toIndex: number) => void;
   addSetToExercise: (exerciseIndex: number) => void;
-  finishSession: (note?: string) => void;
+  /** Save the active session to history. */
+  finishSession: () => void;
+  setSessionNote: (sessionId: string, note: string) => void;
   cancelSession: () => void;
   /** Start a rest period; sets restEndsAt = Date.now() + durationSeconds * 1000.
    *  Idempotent — calling again overwrites the previous timestamp. */
@@ -147,6 +154,7 @@ function migrateExercise(legacy: LegacyExercise): Exercise {
  *  - 1: post-Week-layer. ProgramBlock has `weeks: ProgramWeek[]`; Program has `currentWeekIndex`.
  *  - 2: Exercise.muscleGroup (single) replaced by primaryMuscles[] + secondaryMuscles[]?.
  *    Walks every Exercise reachable from sessions and program and rewrites the shape.
+ *  - 3 to 10: described at each step below.
  */
 export function migrate(persistedState: unknown, version: number): TrainingState {
   const state = persistedState as Partial<TrainingState> & { program?: unknown };
@@ -289,6 +297,24 @@ export function migrate(persistedState: unknown, version: number): TrainingState
     if (s.restEndsAt === undefined) s.restEndsAt = null;
     delete s.restTimerDuration;
   }
+  if (version < 10) {
+    // v10: ticking a set used to store it as `completed: false`. A tick did
+    // stamp `timestamp`; an untouched set still has 0, or its `set-<added at>`
+    // time. Deleting sets could also leave holes or half-filled sets behind.
+    // shortcut: a set un-ticked on purpose looks the same and comes back as done.
+    const wasTicked = (s: SetLog) =>
+      s.timestamp - Number(s.id?.match(/^set-(\d+)$/)?.[1] ?? 0) > 100 &&
+      s.weight > 0 && s.reps > 0 && s.rpe > 0;
+    const repair = (session: Session) => {
+      for (const log of session.exercises ?? []) {
+        log.sets = (log.sets ?? [])
+          .filter((s) => s && s.weight >= 0 && s.reps >= 0)
+          .map((s) => ({ ...s, completed: s.completed || wasTicked(s) }));
+      }
+    };
+    state.sessions?.forEach(repair);
+    if (state.activeSession) repair(state.activeSession);
+  }
   return state as TrainingState;
 }
 
@@ -304,6 +330,7 @@ export const useTrainingStore = create<TrainingState>()(
       restEndsAt: null,
 
       startSession: (workoutName, programDayId, exercises) => {
+        if (get().activeSession) return;
         const stamped: ExerciseLog[] = (exercises ?? []).map((log) => ({
           ...log,
           id: newLogId(),
@@ -357,7 +384,7 @@ export const useTrainingStore = create<TrainingState>()(
 
       updateSet: (exerciseIndex, setIndex, updates) => {
         const { activeSession } = get();
-        if (!activeSession) return;
+        if (!activeSession?.exercises[exerciseIndex]?.sets[setIndex]) return;
         const exercises = [...activeSession.exercises];
         const sets = [...exercises[exerciseIndex].sets];
         sets[setIndex] = { ...sets[setIndex], ...updates };
@@ -418,7 +445,7 @@ export const useTrainingStore = create<TrainingState>()(
         set({ activeSession: { ...activeSession, exercises } });
       },
 
-      finishSession: (note) => {
+      finishSession: () => {
         const { activeSession, sessions } = get();
         if (!activeSession) return;
         // Normalise per ADR-0005 + ADR-0006: drop placeholder sets the lifter
@@ -432,11 +459,15 @@ export const useTrainingStore = create<TrainingState>()(
           if (realSets.length === 0) continue;
           cleanedExercises.push({ ...log, sets: realSets });
         }
+        const now = Date.now();
+        const lastActivity = Math.max(
+          activeSession.startTime,
+          ...cleanedExercises.flatMap((log) => log.sets.map((s) => s.timestamp)),
+        );
         const finished: Session = {
           ...activeSession,
           exercises: cleanedExercises,
-          endTime: Date.now(),
-          note,
+          endTime: now - lastActivity > LEFT_OPEN_MS ? lastActivity : now,
         };
         set({
           sessions: [finished, ...sessions],
@@ -444,6 +475,13 @@ export const useTrainingStore = create<TrainingState>()(
           restEndsAt: null,
         });
       },
+
+      setSessionNote: (sessionId, note) =>
+        set({
+          sessions: get().sessions.map((s) =>
+            s.id === sessionId ? { ...s, note: note || undefined } : s,
+          ),
+        }),
 
       cancelSession: () => set({ activeSession: null, restEndsAt: null }),
 
@@ -502,8 +540,19 @@ export const useTrainingStore = create<TrainingState>()(
     }),
     {
       name: 'training-store',
-      version: 9,
-      migrate: (persistedState, version) => migrate(persistedState, version),
+      version: 10,
+      migrate: (persistedState, version) => {
+        try {
+          // Migrations rewrite history in place, so keep the original.
+          localStorage.setItem(
+            `training-store-v${version}`,
+            JSON.stringify({ state: persistedState, version }),
+          );
+        } catch {
+          // No room for a copy. Upgrading still beats not loading the data.
+        }
+        return migrate(persistedState, version);
+      },
     }
   )
 );

@@ -25,7 +25,8 @@ const Index = () => {
   // When the workout screen is up, sessionMinimized=false shows the full session
   // frame; true shows just the mini bar over the tab bar.
   const [sessionMinimized, setSessionMinimized] = useState(false);
-  const { startSession, setReadiness, activeSession, cancelSession } = useTrainingStore();
+  const { startSession, setReadiness, activeSession, sessions, finishSession, cancelSession } =
+    useTrainingStore();
   const lastReadiness = useTrainingStore((s) => s.lastReadiness);
   const [pendingStart, setPendingStart] = useState<{
     name?: string;
@@ -41,6 +42,10 @@ const Index = () => {
   const [stats, setStats] = useState<SessionStats>({ doneSets: 0, totalSets: 0 });
 
   const handleStartWorkout = (exercises?: ExerciseLog[], name?: string, dayId?: string) => {
+    if (activeSession) {
+      resume();
+      return;
+    }
     // Same-day reuse: if the lifter already filled in Readiness today, don't
     // re-prompt — start the Session and replay the saved check-in. The cancel
     // path discards activeSession but `lastReadiness` is persisted on the
@@ -73,6 +78,7 @@ const Index = () => {
   };
 
   const handleFinish = () => {
+    finishSession();
     setSessionMinimized(false);
     setScreen('summary');
   };
@@ -133,16 +139,17 @@ const Index = () => {
     );
   }
 
-  if (screen === 'summary' && activeSession) {
+  // finishSession puts the workout just finished first.
+  if (screen === 'summary' && sessions[0]) {
     return (
       <SessionSummary
-        session={{ ...activeSession, endTime: Date.now() }}
+        session={sessions[0]}
         onClose={handleSummaryClose}
         onProgramComplete={(projection) => {
-          // Lifter chose "project new Training Maxes & restart" — both the
-          // session-save and program-restart have already been applied by
-          // SessionSummary. We just route to the editor with the projection
-          // pre-filled, so the lifter can sanity-check and save.
+          // Lifter chose "project new Training Maxes & restart" and
+          // SessionSummary has already restarted the program. We just route to
+          // the editor with the projection pre-filled, so the lifter can
+          // sanity-check and save.
           setMaxesInitial(projection);
           setScreen('maxes');
         }}
@@ -205,8 +212,9 @@ const Index = () => {
       {activeTab === 'history' && <HistoryTab />}
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {/* MINI BAR — shown when the active session is minimized */}
-      {screen === 'workout' && activeSession && (
+      {/* An active session always shows here, also after an app restart or a
+          visit to the program. MINI BAR — shown when it is minimized */}
+      {activeSession && (
         <WorkoutMiniBar
           workoutName={activeSession.workoutName}
           startTime={activeSession.startTime}
@@ -220,7 +228,7 @@ const Index = () => {
       )}
 
       {/* SESSION FRAME — full-screen overlay; drag the handle to minimize */}
-      {screen === 'workout' && activeSession && (
+      {activeSession && (
         <div
           className={`session-frame ${dragging ? 'is-dragging' : ''} ${
             sessionMinimized ? 'is-minimized' : ''

@@ -68,6 +68,8 @@ export function Swipeable({
       }
     }
     if (decided.current !== 'horizontal') return;
+    // A set row sits inside its exercise's Swipeable; only the inner one may react.
+    e.stopPropagation();
     // Only allow leftward drag; clamp at -revealWidth*1.4 so it has rubber-band feel
     const offset = Math.min(0, Math.max(-revealWidth * 1.4, dx));
     apply(offset, true);

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useTrainingStore, ExerciseLogInput } from '@/store/useTrainingStore';
+import { migrate, useTrainingStore, ExerciseLogInput } from '@/store/useTrainingStore';
 import { Exercise, ExerciseLog, SetLog } from '@/types/training';
 
 const squat: Exercise = {
@@ -212,5 +212,55 @@ describe('reorderExercises', () => {
     useTrainingStore.getState().finishSession();
     const saved = useTrainingStore.getState().sessions[0];
     expect(saved.exercises.map((l) => l.id)).toEqual([idB, idC, idA]);
+  });
+});
+
+describe('session safety', () => {
+  const start = () =>
+    useTrainingStore.getState().startSession('Test', undefined, [{ exercise: squat, sets: [placeholder()] }]);
+
+  it('startSession never replaces a session that is still open', () => {
+    start();
+    useTrainingStore.getState().updateSet(0, 0, logged(100, 5));
+    useTrainingStore.getState().startSession('Other');
+    expect(useTrainingStore.getState().activeSession!.exercises[0].sets[0].weight).toBe(100);
+  });
+
+  it('updateSet ignores a set that does not exist', () => {
+    start();
+    useTrainingStore.getState().updateSet(0, 2, { weight: 100 });
+    expect(useTrainingStore.getState().activeSession!.exercises[0].sets).toHaveLength(1);
+  });
+
+  it('a session finished long after its last set ends at that set', () => {
+    start();
+    const lastSet = Date.now() - 5 * 60 * 60 * 1000;
+    useTrainingStore.setState((s) => ({ activeSession: { ...s.activeSession!, startTime: lastSet - 1000 } }));
+    useTrainingStore.getState().updateSet(0, 0, { ...logged(100, 5), timestamp: lastSet });
+    useTrainingStore.getState().finishSession();
+    expect(useTrainingStore.getState().sessions[0].endTime).toBe(lastSet);
+  });
+});
+
+describe('v10 migration (sets ticked but stored as not completed)', () => {
+  it('restores ticked sets and leaves untouched ones alone', () => {
+    const added = 1_780_000_000_000;
+    const set = (patch: Partial<SetLog>): SetLog => ({
+      id: 'preset-1-0', weight: 100, reps: 5, rpe: 8, timestamp: added, completed: false, ...patch,
+    });
+    const sets = [
+      set({}), // ticked
+      set({ completed: true }), // saved with Log set
+      set({ timestamp: 0 }), // filled in, never ticked
+      set({ id: `set-${added}`, timestamp: added + 1 }), // added, never touched
+      set({ id: `set-${added}`, timestamp: added + 60_000 }), // added, then ticked
+      set({ rpe: 0 }), // no RPE: could not have been ticked
+      null, // hole left by a deleted set
+    ];
+    const session = { id: 'session-1', startTime: 1, exercises: [{ id: 'l', exercise: squat, sets }] };
+    const migrated = migrate({ sessions: [structuredClone(session)], activeSession: session }, 9);
+    const expected = [true, true, false, false, true, false];
+    expect(migrated.sessions[0].exercises[0].sets.map((s) => s.completed)).toEqual(expected);
+    expect(migrated.activeSession!.exercises[0].sets.map((s) => s.completed)).toEqual(expected);
   });
 });

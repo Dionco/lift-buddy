@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { ChangeEvent, useMemo, useState } from 'react';
 import { useTrainingStore } from '@/store/useTrainingStore';
+import { exportBackup, parseBackup } from '@/lib/backup';
 import { Exercise, MAIN_LIFTS, SetLog, Session } from '@/types/training';
 import { e1rm, topSet } from '@/lib/e1rm';
 import { sessionStats, SessionStats } from '@/lib/sessionStats';
@@ -48,8 +49,8 @@ const PHASE_ABBREV: Record<string, string> = {
   Volume: 'Volume',
 };
 
-type RangeKey = '1W' | '4W' | '12W';
-const RANGE_DAYS: Record<RangeKey, number> = { '1W': 7, '4W': 28, '12W': 84 };
+type RangeKey = '1W' | '4W' | '12W' | 'All';
+const RANGE_DAYS: Record<RangeKey, number> = { '1W': 7, '4W': 28, '12W': 84, All: Infinity };
 type StateFilter = 'PR' | 'Fatigued' | 'Deload';
 type CalMode = 'month' | 'week';
 
@@ -727,6 +728,25 @@ export function HistoryTab() {
   const [stateF, setStateF] = useState<StateFilter | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  const handleRestore = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const backup = parseBackup(await file.text());
+      if (
+        window.confirm(
+          `Replace everything on this device (${sessions.length} workouts) with this backup (${backup.sessions.length} workouts)?`,
+        )
+      ) {
+        useTrainingStore.setState(backup);
+      }
+    } catch {
+      window.alert('This file is not a Lift Buddy backup. Nothing was changed.');
+    }
+    input.value = ''; // so the same file can be picked again
+  };
+
   const model = useMemo(() => buildModel(sessions), [sessions]);
 
   // Calendar starts on the month of the most recent Session.
@@ -846,7 +866,7 @@ export function HistoryTab() {
   const filtered = useMemo(() => {
     const cutoff = now - RANGE_DAYS[range] * DAY_MS;
     let list = [...model.values()]
-      .filter((hs) => hs.session.startTime >= cutoff)
+      .filter((hs) => selectedKey || hs.session.startTime >= cutoff)
       .sort((a, b) => b.session.startTime - a.session.startTime);
     if (selectedKey) list = list.filter((hs) => dayKey(hs.session.startTime) === selectedKey);
     if (phaseF) list = list.filter((hs) => hs.phase === phaseF);
@@ -908,7 +928,7 @@ export function HistoryTab() {
             <div className="hist-head-title">Training log</div>
           </div>
           <div className="hist-range">
-            {(['1W', '4W', '12W'] as RangeKey[]).map((r) => (
+            {(['1W', '4W', '12W', 'All'] as RangeKey[]).map((r) => (
               <button
                 key={r}
                 type="button"
@@ -1098,6 +1118,21 @@ export function HistoryTab() {
           ))}
         </div>
       )}
+
+      {/* ── Backup ── */}
+      <div className="grid grid-cols-2 gap-2 px-[18px] py-6">
+        <button
+          type="button"
+          onClick={exportBackup}
+          className="min-h-[44px] rounded-xl border border-border bg-background text-sm font-medium"
+        >
+          Back up data
+        </button>
+        <label className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-border bg-background text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
+          Restore backup
+          <input type="file" accept=".json,application/json" className="sr-only" onChange={handleRestore} />
+        </label>
+      </div>
     </div>
   );
 }

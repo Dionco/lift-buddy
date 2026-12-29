@@ -17,19 +17,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { Clock, BarChart3, Activity, Trophy, AlertCircle, Plus } from 'lucide-react';
 
 interface SessionSummaryProps {
+  /** The finished session, already saved to history. */
   session: Session;
-  /**
-   * Called after the lifter has decided to close the summary. Receives the note
-   * and a flag for whether the program cursor should advance. The parent owns
-   * navigation; this component owns persistence (finishSession + advanceProgramCursor).
-   */
+  /** Called when the lifter closes the summary. The parent owns navigation. */
   onClose: () => void;
   /**
    * Called when the just-finished session was the program's final day AND the
    * lifter chose to project new Training Maxes. By the time this fires
-   * `finishSession` and `restartProgram` have already been applied — the
-   * parent only needs to navigate the lifter to the Training Maxes editor
-   * pre-filled with the projection.
+   * `restartProgram` has already been applied — the parent only needs to
+   * navigate the lifter to the Training Maxes editor pre-filled with the
+   * projection.
    */
   onProgramComplete?: (projection: Partial<TrainingMaxes>) => void;
 }
@@ -38,13 +35,12 @@ type EndOfBlockChoice = BlockBoundaryChoice | null;
 
 export function SessionSummary({ session, onClose, onProgramComplete }: SessionSummaryProps) {
   const program = useTrainingStore((s) => s.program);
-  const finishSession = useTrainingStore((s) => s.finishSession);
+  const setSessionNote = useTrainingStore((s) => s.setSessionNote);
   const advanceProgramCursor = useTrainingStore((s) => s.advanceProgramCursor);
   const setProgramCursor = useTrainingStore((s) => s.setProgramCursor);
   const restartProgram = useTrainingStore((s) => s.restartProgram);
   const loadingIncrement = useTrainingStore((s) => s.loadingIncrement);
 
-  const [note, setNote] = useState(session.note || '');
   const [endOfBlockOpen, setEndOfBlockOpen] = useState(false);
 
   const programDayLocation = useMemo(
@@ -90,13 +86,7 @@ export function SessionSummary({ session, onClose, onProgramComplete }: SessionS
     [session, programDayLocation]
   );
 
-  const closeWithoutAdvance = () => {
-    finishSession(note || undefined);
-    onClose();
-  };
-
   const closeAndAdvance = () => {
-    finishSession(note || undefined);
     const result = advanceProgramCursor();
     if (result.blockBoundaryCrossed && !result.programComplete) {
       setEndOfBlockOpen(true);
@@ -106,7 +96,6 @@ export function SessionSummary({ session, onClose, onProgramComplete }: SessionS
   };
 
   const closeAndProjectMaxes = () => {
-    finishSession(note || undefined);
     restartProgram();
     if (onProgramComplete) {
       onProgramComplete(projectedMaxes);
@@ -245,8 +234,8 @@ export function SessionSummary({ session, onClose, onProgramComplete }: SessionS
       <div className="mb-6">
         <label className="text-sm font-semibold text-muted-foreground mb-2 block">Session Notes</label>
         <Textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
+          value={session.note ?? ''}
+          onChange={(e) => setSessionNote(session.id, e.target.value)}
           placeholder="How did it feel? Anything to note..."
           className="min-h-[100px] text-base"
         />
@@ -257,19 +246,19 @@ export function SessionSummary({ session, onClose, onProgramComplete }: SessionS
           program={program}
           projection={projectedMaxes}
           onProjectMaxes={closeAndProjectMaxes}
-          onRestLater={closeWithoutAdvance}
+          onRestLater={onClose}
         />
       ) : (
         <div className="flex flex-col gap-2">
           <button
-            onClick={session.programDayId ? closeAndAdvance : closeWithoutAdvance}
+            onClick={session.programDayId ? closeAndAdvance : onClose}
             className="min-h-[52px] w-full rounded-xl bg-primary font-semibold text-primary-foreground active:scale-[0.98] transition-transform"
           >
             {session.programDayId ? 'Mark complete & advance program' : 'Save & close'}
           </button>
           {session.programDayId && (
             <button
-              onClick={closeWithoutAdvance}
+              onClick={onClose}
               className="min-h-[44px] w-full rounded-xl border border-border bg-background font-medium text-muted-foreground active:scale-[0.98] transition-transform text-sm"
             >
               Save without advancing cursor
@@ -303,7 +292,7 @@ export function SessionSummary({ session, onClose, onProgramComplete }: SessionS
                 onClick={() => handleEndOfBlockChoice('deload')}
                 className="min-h-[48px] w-full rounded-xl border border-border bg-card font-medium text-foreground active:scale-[0.98]"
               >
-                Insert a deload week
+                Repeat last week as a deload (you lower the weights)
               </button>
               <button
                 onClick={() => handleEndOfBlockChoice(null)}
