@@ -28,6 +28,6 @@ Storing the *absolute end timestamp* (not a remaining counter) means the value i
 
 ## Amendment (2026-12-29): a rest that ran out stays until the lifter answers it
 
-`restEndsAt` is no longer cleared at expiry. A timestamp in the past means "rest is over, not dismissed yet": the rest bar then counts up ("0:12 ago"), so a lifter who looked away still sees how long they have been standing there. It is cleared by the bar's Skip or Done button and by the transitions above, and overwritten when the next set is logged. `adjustRest(seconds)` moves the end by ±15 s, never to before now. Correcting or clearing a logged set never touches it. Nothing starts after the last set of the day.
+`restEndsAt` is no longer cleared at expiry. A timestamp in the past means "rest is over, not dismissed yet": the rest bar then counts up ("0:12 ago"), so a lifter who looked away still sees how long they have been standing there. It is cleared by the bar's Skip or Done button and by the transitions above, and overwritten when the next set is logged. `adjustRest(seconds)` moves the end by ±15 s, never to before now. Correcting or clearing a logged set never touches it. Nothing starts after the last set of the day, and a rest that is still on screen then ends.
 
 An observer outside the app (the Live Activity) must treat `restEndsAt <= now` as "rest is over", not as "still resting".

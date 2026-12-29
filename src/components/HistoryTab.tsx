@@ -110,6 +110,7 @@ export function HistoryTab() {
       )}
 
       <BackupSection />
+      <BuddySection />
 
       {open && <SessionSheet item={open} onClose={() => setOpenId(null)} />}
       {filtering && (
@@ -150,6 +151,24 @@ function SessionRow({ item, onOpen }: { item: HistSession; onOpen: () => void })
         <ChevronRight size={18} strokeWidth={2.2} className="shrink-0 text-soft" aria-hidden="true" />
       </button>
     </li>
+  );
+}
+
+/** The off switch. Everything the buddy shows is also there in words or numbers. */
+function BuddySection() {
+  const { showBuddy, setShowBuddy } = useTrainingStore();
+  return (
+    <Section title="Buddy" className="mt-10">
+      <p className="mb-3 mt-1 text-t15 text-soft [text-wrap:pretty]">
+        The head on the black button. It comes up as your rest runs out, and sleeps once you have trained.
+      </p>
+      <Choices
+        label="Buddy"
+        options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]}
+        value={showBuddy ? 'on' : 'off'}
+        onChange={(value) => setShowBuddy(value === 'on')}
+      />
+    </Section>
   );
 }
 

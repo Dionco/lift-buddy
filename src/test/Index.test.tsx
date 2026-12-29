@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Index from '@/pages/Index';
 import { canditoHybridProgram } from '@/data/canditoHybridProgram';
 import { EXERCISES } from '@/data/exerciseLibrary';
@@ -24,6 +24,7 @@ beforeEach(() => {
     activeSession: null,
     lastReadiness: null,
     restEndsAt: null,
+    showBuddy: true,
     trainingMaxes: { squat: 180, bench: 120, deadlift: 220 },
     program: { ...canditoHybridProgram, currentBlockIndex: 0, currentWeekIndex: 1, currentDayIndex: 4 },
   });
@@ -190,6 +191,39 @@ it('shows sessions of more than twelve weeks ago when asked', () => {
   expect(screen.queryByText('Workout 14')).toBeNull();
   tap('Show older sessions');
   expect(screen.getByText('Workout 14')).toBeInTheDocument();
+});
+
+it('shows the rest on the buddy: higher as time passes, and up when it is over', () => {
+  const now = Date.now();
+  const sets = [{ id: 'a', weight: 100, reps: 5, rpe: 8, timestamp: now - 60_000, completed: true }];
+  useTrainingStore.setState({
+    activeSession: { id: 'now', startTime: now - 90_000, exercises: [{ id: 'l', exercise: EXERCISES.squat, sets }] },
+    restEndsAt: now + 540_000,
+  });
+  render(<Index />);
+  const buddy = () => document.querySelector<SVGElement>('.buddy')!;
+  const height = () => -parseFloat(buddy().querySelector<SVGElement>('.buddy-head')!.style.transform.replace('translateY(', ''));
+  expect(buddy().dataset.pose).toBe('rest');
+  const early = height();
+  act(() => useTrainingStore.setState({ restEndsAt: now + 20_000 }));
+  expect(height()).toBeGreaterThan(early + 10);
+  act(() => useTrainingStore.setState({ restEndsAt: now }));
+  expect(buddy().dataset.pose).toBe('go');
+});
+
+it('hides the buddy everywhere when it is switched off', () => {
+  const buddies = () => document.querySelectorAll('.buddy').length;
+  render(<Index />);
+  expect(buddies()).toBe(1);
+  tap('History');
+  tap('Off');
+  tap('Train');
+  expect(buddies()).toBe(0);
+  act(() => useTrainingStore.setState({ activeSession: { id: 'now', startTime: Date.now(), exercises: [] }, restEndsAt: Date.now() + 60_000 }));
+  expect(buttons('Skip')).toHaveLength(1);
+  expect(buddies()).toBe(0);
+  act(() => store().setShowBuddy(true));
+  expect(buddies()).toBe(1);
 });
 
 describe('restoring a backup', () => {

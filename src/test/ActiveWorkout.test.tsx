@@ -80,8 +80,8 @@ describe('ActiveWorkout', () => {
     expect(restSeconds()).toBe(300);
   });
 
-  it('starts no rest after the last set of the day', () => {
-    open([log('d', EXERCISES.deadlift, [{ ...empty('a'), weight: 180, reps: 3 }])]);
+  it('has no rest after the last set of the day, also when one was still on screen', () => {
+    open([log('d', EXERCISES.deadlift, [{ ...empty('a'), weight: 180, reps: 3 }])], { restEndsAt: Date.now() - 5_000 });
     tap('Deadlift set 1, rate and log');
     tap('RPE 8, 2 left');
     expect(store().restEndsAt).toBeNull();

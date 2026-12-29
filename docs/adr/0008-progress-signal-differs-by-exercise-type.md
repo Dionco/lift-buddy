@@ -27,3 +27,4 @@ Volume isn't a stand-in for progress: a lifter can hit MAV every week and still 
 - The period is chosen by the lifter: 4 weeks, 8 weeks or all. The change is the last top set minus the first within the period, in one rep range. This replaces "4 weeks or 6 sessions, whichever is more" and the slope.
 - Fewer than three points: "Too early to tell". Less than 2 kg: "No clear change". Half a point of RPE already moves an estimate by about 2 kg.
 - The Progress tab has no separate Accessory chart: each accessory is one line that compares the last two sessions.
+- Every new best keeps its words. The buddy (ADR-0015) only comes out for one of 2 kg or more, because less than that is noise by the same rule.

@@ -45,6 +45,8 @@ interface TrainingState {
    *  startRest was the most recent transition. Cleared by endRest, finishSession,
    *  cancelSession, and startSession. See ADR-0014. */
   restEndsAt: number | null;
+  /** The buddy on the black pill and on Session done (ADR-0015). */
+  showBuddy: boolean;
 
   /** No-op while a session is active: finish or cancel that one first. */
   startSession: (workoutName?: string, programDayId?: string, exercises?: ExerciseLogInput[]) => void;
@@ -77,6 +79,7 @@ interface TrainingState {
   endRest: () => void;
   setTrainingMaxes: (maxes: TrainingMaxes) => void;
   setLoadingIncrement: (increment: number) => void;
+  setShowBuddy: (show: boolean) => void;
   /** Reset the program cursor to (0,0,0) and clear trainingMaxes so the next
    *  start re-prompts. Used at the end of a 6-week block when restarting with
    *  new projected/tested Training Maxes. */
@@ -347,6 +350,7 @@ export const useTrainingStore = create<TrainingState>()(
       loadingIncrement: 2.5,
       lastReadiness: null,
       restEndsAt: null,
+      showBuddy: true,
 
       startSession: (workoutName, programDayId, exercises) => {
         if (get().activeSession) return;
@@ -454,7 +458,7 @@ export const useTrainingStore = create<TrainingState>()(
           // rpe=0 is the unset sentinel per ADR-0006. The lifter must pick an
           // RPE before the set can be marked complete.
           rpe: 0,
-          timestamp: Date.now(),
+          timestamp: 0,
           completed: false,
         };
         exercises[exerciseIndex] = {
@@ -541,6 +545,8 @@ export const useTrainingStore = create<TrainingState>()(
       setTrainingMaxes: (maxes) => set({ trainingMaxes: maxes }),
 
       setLoadingIncrement: (increment) => set({ loadingIncrement: increment }),
+
+      setShowBuddy: (show) => set({ showBuddy: show }),
 
       restartProgram: () => {
         const { program } = get();

@@ -1,0 +1,57 @@
+/* Every move ends where Buddy.tsx has drawn the pose, so without motion each pose is right too.
+   Only the blink repeats, and it does so in steps: Safari pays for each frame of a moving part. */
+@media (prefers-reduced-motion: no-preference) {
+  .buddy { --spring: .6s cubic-bezier(.3, 1.6, .5, 1); }
+  /* Not in `rest` and `hard`: there the height is new each second, and would never stop moving. */
+  .buddy-body, .buddy:is([data-pose='idle'], [data-pose='go']) .buddy-head { transition: transform var(--spring); }
+  .buddy-blink { animation: buddy-blink 8s step-end infinite; }
+  .buddy:is([data-pose='idle'], [data-pose='go']) .buddy-last { animation: buddy-open .25s ease-out; }
+
+  /* Only right after the miss, not each time the lifter comes back to the workout. */
+  .buddy[data-fall] .buddy-head { animation: buddy-fall .5s cubic-bezier(.45, 0, .3, 1.2); }
+  .buddy[data-fall] .buddy-eyes { animation: buddy-turn var(--spring); }
+  .buddy[data-fall] .buddy-last { animation: buddy-open .25s .2s ease-out backwards; }
+
+  .buddy[data-pose='done'] .buddy-head { animation: buddy-nod .85s cubic-bezier(.45, 0, .3, 1); }
+  .buddy[data-pose='done'] .buddy-eyes { animation: buddy-look-down .85s ease-in-out; }
+  .buddy-first { animation: buddy-shut .2s ease-in; }
+  .buddy-then { animation: buddy-smile .5s .2s; }
+  .buddy[data-pose='done'] .buddy-last { animation: buddy-wait .7s step-end; }
+
+  .buddy[data-pose='off'] .buddy-body { animation: buddy-breathe 4.5s ease-in-out; }
+
+  /* Up from behind the bar, never past its end height: the bar's drawing would cut it off.
+     Then it sees Bumper, who stops after 1.1s. */
+  .buddy[data-pose='best'] .buddy-head { animation: buddy-rise .7s cubic-bezier(.3, 0, .3, 1); }
+  .buddy[data-pose='best'] .buddy-eyes { animation: buddy-glance .4s .7s ease-in-out backwards; }
+}
+
+/* A minimised workout stays on the page, and would go on blinking there. */
+.invisible .buddy * { animation: none !important; transition: none !important; }
+
+@keyframes buddy-blink { 45% { transform: scaleY(.2); } 46.5% { transform: none; } }
+@keyframes buddy-open { from { transform: scaleY(.2); } }
+@keyframes buddy-fall { from { transform: translateY(-113px); } }
+@keyframes buddy-turn { from { transform: translate(0, 50px) skewX(0) rotate(0); } }
+@keyframes buddy-nod {
+  from { transform: translateY(-113px); }
+  28% { transform: translateY(-66px); }
+  49% { transform: translateY(-84px); }
+  60%, 68% { transform: translateY(-79px); }
+}
+@keyframes buddy-look-down { from, 65% { transform: translate(0, 50px); } }
+@keyframes buddy-shut { from { opacity: 1; } to { opacity: 1; transform: scaleY(.15); } }
+@keyframes buddy-smile {
+  from { opacity: 1; transform: scaleY(.3); }
+  24% { transform: scaleY(1.12); }
+  40%, 80% { transform: none; }
+  to { opacity: 1; transform: scaleY(.3); }
+}
+@keyframes buddy-wait { from { opacity: 0; } }
+@keyframes buddy-breathe { 45% { transform: scale(1.006, 1.07); } }
+@keyframes buddy-rise {
+  from { transform: translateY(-40px); }
+  50% { transform: translateY(-106px); }
+  72% { transform: translateY(-98px); }
+}
+@keyframes buddy-glance { from { transform: translate(0, 48px); } }

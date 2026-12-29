@@ -21,6 +21,8 @@ export interface ReviewLift {
   /** Null when the top set says nothing about a max. */
   max: string | null;
   isBest: boolean;
+  /** A new best by more than noise. The buddy only comes out for this one (ADR-0008). */
+  clearBest: boolean;
   /** "2 kg more than last time", "Old best 115 kg" */
   compare: string | null;
 }
@@ -128,7 +130,7 @@ function reviewLift(
   isBest: boolean,
   delta: number | undefined,
 ): ReviewLift {
-  if (!countsForEstimate(top)) return { top, max: null, isBest: false, compare: null };
+  if (!countsForEstimate(top)) return { top, max: null, isBest: false, clearBest: false, compare: null };
   // A single at RPE 10 isn't an estimate, so 182.5 stays 182.5.
   const max = top.reps === 1 && top.rpe === 10 ? formatKg(e1rm) : String(Math.round(e1rm));
   let compare: string | null = null;
@@ -141,7 +143,7 @@ function reviewLift(
         ? 'About the same as last time'
         : `${Math.round(Math.abs(delta))} kg ${delta > 0 ? 'more' : 'less'} than last time`;
   }
-  return { top, max, isBest, compare };
+  return { top, max, isBest, clearBest: isBest && e1rm - bestBefore! >= NOISE_KG, compare };
 }
 
 /** The same rule and next Day as the workout goes by, with today counted in. */

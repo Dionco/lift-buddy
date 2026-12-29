@@ -11,7 +11,7 @@ import {
 } from '@/lib/programCursor';
 import { ReviewExercise, reviewSession } from '@/lib/sessionReview';
 import { sessionStats } from '@/lib/sessionStats';
-import { dayTitle, formatKg } from '@/lib/workoutPlan';
+import { dayTitle, formatKg, platesPerSide } from '@/lib/workoutPlan';
 import { useTrainingStore } from '@/store/useTrainingStore';
 import { BottomSheet, Pill, Section } from './kit';
 import { LoadedBar } from './LoadedBar';
@@ -34,7 +34,7 @@ interface SessionSummaryProps {
 
 export function SessionSummary({ session, onBack, onClose, onProgramComplete }: SessionSummaryProps) {
   const {
-    program, sessions, trainingMaxes, loadingIncrement,
+    program, sessions, trainingMaxes, loadingIncrement, showBuddy,
     finishSession, setSessionNote, setProgramCursor, restartProgram,
   } = useTrainingStore();
   const [blockDone, setBlockDone] = useState(false);
@@ -88,6 +88,8 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
 
   const lifts = exercises.filter((e) => e.lift);
   const others = exercises.filter((e) => !e.lift);
+  // The buddy needs a bar to stand on, and comes out once.
+  const buddyLift = showBuddy && lifts.find(({ lift }) => lift!.clearBest && platesPerSide(lift!.top.weight));
 
   return (
     <main className="mx-auto max-w-[480px] px-5 pt-[max(6px,env(safe-area-inset-top))]">
@@ -102,7 +104,7 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
         {stats.durationMinutes === 1 ? 'minute' : 'minutes'}
       </p>
 
-      {lifts.map((item) => <LiftReview key={item.exercise.id} item={item} />)}
+      {lifts.map((item) => <LiftReview key={item.exercise.id} item={item} withBuddy={item === buddyLift} />)}
 
       {others.length > 0 && (
         <Section title={lifts.length > 0 ? 'Other exercises' : 'What you did'} className="mt-10">
@@ -189,7 +191,7 @@ export function SessionSummary({ session, onBack, onClose, onProgramComplete }: 
 }
 
 /** A main lift: its top set as the bar that was loaded, and the rest in two lines. */
-function LiftReview({ item: { exercise, sets, lift, different } }: { item: ReviewExercise }) {
+function LiftReview({ item: { exercise, sets, lift, different }, withBuddy }: { item: ReviewExercise; withBuddy: boolean }) {
   const { top, max, isBest, compare } = lift!;
   const onlyTopSet = sets.length === 1 && !sets[0].includes(',');
   return (
@@ -199,7 +201,7 @@ function LiftReview({ item: { exercise, sets, lift, different } }: { item: Revie
         {formatKg(top.weight)}
         <span className="text-t15 font-normal tracking-normal text-soft"> kg</span> × {top.reps}
       </p>
-      <LoadedBar weight={top.weight} isBest={isBest} />
+      <LoadedBar weight={top.weight} isBest={isBest} withBuddy={withBuddy} />
       {max && (
         <p className="text-t15 text-soft">
           <span className="text-ink">Estimated max <strong className="font-strong">{max} kg</strong></span>
