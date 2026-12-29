@@ -1,4 +1,6 @@
-# App Icons
+# App Icons (old)
+
+This is the old dumbbell logo and it is no longer used. The current logo is in `docs/logo/`.
 
 Set of icons for Lift Buddy, designed against the **Apple Human Interface Guidelines** for app icons.
 
