@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
 import { useSwipe } from '@/hooks/useSwipe';
 import { buildCalendar, type CalendarDay, type CalendarEntry } from '@/lib/calendar';
 import { buildHistoryModel } from '@/lib/historyModel';
@@ -165,7 +164,10 @@ function entryText({ state, title, lifts }: CalendarEntry): string {
   return [`${state}: ${title}`, ...work].join('. ');
 }
 
-const TILE = { done: 'bg-clay-pale', planned: 'bg-box' };
+/** What is done steps back, so what is coming stands out. */
+const TILE = { done: 'bg-clay-pale text-soft', planned: 'bg-box' };
+/** A day with a workout done and another one still planned is half of each. */
+const HALF_DONE = 'bg-[linear-gradient(90deg,theme(colors.clay.pale)_50%,theme(colors.box)_50%)]';
 /** Around everything that is a test. */
 const TEST = 'ring-[1.5px] ring-inset ring-ink';
 
@@ -206,19 +208,16 @@ function WeekGrid({ start, today, day, weeks, onOpen, onSetMaxes }: WeekGridProp
         {days.map(({ date, entries, isRest }) => {
           const isToday = date === today;
           const quiet = entries.length === 0;
-          const dateLabel = (done: boolean) => (
+          const dateLabel = (
             <span className="flex flex-col items-center justify-center">
-              <span className={`flex items-center gap-0.5 text-t14 !leading-tight ${isToday ? 'font-strong text-clay' : 'text-soft'}`}>
-                {format(date, { weekday: 'short' })}
-                {done && <Check size={13} strokeWidth={3.2} className="-mr-1 text-ink" aria-hidden="true" />}
-              </span>
+              <span className={`text-t14 !leading-tight ${isToday ? 'font-strong text-clay' : 'text-soft'}`}>{format(date, { weekday: 'short' })}</span>
               <DateNumber date={date} isToday={isToday} quiet={quiet} className={quiet ? '!h-[1.3em] text-t17' : 'text-t20'} />
             </span>
           );
           if (quiet) {
             return (
               <li key={date} className={`${columns} min-h-[2.375rem]`} aria-current={isToday ? 'date' : undefined}>
-                {dateLabel(false)}
+                {dateLabel}
                 <span className="col-span-3 flex items-center pl-1.5 text-t15 text-soft">
                   {isRest && 'Rest'}
                   {isToday && <span className="sr-only">, today</span>}
@@ -236,7 +235,7 @@ function WeekGrid({ start, today, day, weeks, onOpen, onSetMaxes }: WeekGridProp
                   onClick={() => onOpen(entry)}
                   className={`${columns} min-h-[3.375rem] w-full touch-manipulation text-center active:opacity-80`}
                 >
-                  {i === 0 ? dateLabel(entry.state === 'done') : <span />}
+                  {i === 0 ? dateLabel : <span />}
                   <WeekTiles entry={entry} />
                 </button>
               ))}
@@ -271,7 +270,7 @@ function WeekTiles({ entry: { state, title, lifts } }: { entry: CalendarEntry })
       <span key={lift} className={`flex flex-col items-center justify-center rounded-row py-1 ${TILE[state]} ${w.isTest ? TEST : ''}`}>
         <span className="text-t20">{w.load}</span>
         <span className="text-t14 !leading-tight text-soft">
-          {w.variation && <span className="text-ink">{w.variation.short} </span>}
+          {w.variation && <span className={state === 'planned' ? 'text-ink' : ''}>{w.variation.short} </span>}
           <span className="inline-block">{w.work}</span>
         </span>
       </span>
@@ -293,15 +292,7 @@ function WeekNumbers({ weeks }: { weeks: PlannedWeek[] }) {
 function MonthCell({ day: { date, entries, isRest }, isToday, onOpen }: { day: CalendarDay; isToday: boolean; onOpen: (entries: CalendarEntry[]) => void }) {
   const shape = 'flex min-h-[3.375rem] flex-col items-center pt-1';
   const quiet = entries.length === 0;
-  const done = entries.some((e) => e.state === 'done');
-  const number = (
-    <span className="relative">
-      <DateNumber date={date} isToday={isToday} quiet={quiet} withMonth className="text-t15 font-strong" />
-      {done && (
-        <Check size={10} strokeWidth={4} className="absolute left-full top-1/2 -translate-y-1/2" aria-hidden="true" />
-      )}
-    </span>
-  );
+  const number = <DateNumber date={date} isToday={isToday} quiet={quiet} withMonth className="text-t15 font-strong" />;
   if (quiet) {
     return (
       <span className={shape} aria-current={isToday ? 'date' : undefined}>
@@ -310,6 +301,7 @@ function MonthCell({ day: { date, entries, isRest }, isToday, onOpen }: { day: C
       </span>
     );
   }
+  const states = new Set(entries.map((e) => e.state));
   const week = entries.find((e) => e.planned)?.planned?.week.weekNumber;
   const isTest = entries.some((e) => LIFTS.some(({ lift }) => e.lifts[lift]?.isTest));
   const hasLift = (lift: MainLift) => entries.some((e) => e.lifts[lift]);
@@ -322,7 +314,7 @@ function MonthCell({ day: { date, entries, isRest }, isToday, onOpen }: { day: C
       aria-label={`${dateText(date, isToday)}, ${entries.map(entryText).join('. ')}${week ? `. Week ${week}` : ''}`}
       aria-current={isToday ? 'date' : undefined}
       onClick={() => onOpen(entries)}
-      className={`${shape} touch-manipulation rounded-row active:opacity-80 ${TILE[entries[entries.length - 1].state]} ${isTest ? TEST : ''}`}
+      className={`${shape} touch-manipulation rounded-row active:opacity-80 ${states.size > 1 ? HALF_DONE : TILE[entries[0].state]} ${isTest ? TEST : ''}`}
     >
       {number}
       {word ? (
@@ -346,9 +338,7 @@ function Legend() {
         <span><strong className="font-strong text-ink">Wk</strong> Program week</span>
       </p>
       <p className={row}>
-        <span className={item}>
-          <span className="grid size-4 place-items-center rounded bg-clay-pale text-ink"><Check size={10} strokeWidth={4} /></span>Done
-        </span>
+        <span className={item}><span className="size-4 rounded bg-clay-pale" />Done</span>
         <span className={item}><span className="size-4 rounded bg-box" />Planned</span>
         <span className={item}><span className={`size-4 rounded bg-box ${TEST}`} />Test</span>
       </p>
