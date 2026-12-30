@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Index from '@/pages/Index';
 import { canditoHybridProgram } from '@/data/canditoHybridProgram';
@@ -281,14 +281,35 @@ describe('the plan', () => {
     expect(document.activeElement?.tagName).toBe('H2');
   });
 
-  it('has everything up to test day on one screen in Month, whatever the date', () => {
-    render(<Index />);
-    tap('Plan');
-    tap('Month');
-    // From week 2, day 5: that day, four weeks of five, less the rest day in week 6.
-    expect(days().filter((d) => /, planned: /.test(d))).toHaveLength(20);
-    expect(days().at(-1)).toMatch(/Test day\..* Week 6$/);
-    expect(isOff('Later weeks')).toBe(true);
+  describe('Month', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('shows one calendar month at a time, up to test day', () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 30, 12) });
+      render(<Index />);
+      tap('Plan');
+      tap('Month');
+      const planned = () => days().filter((d) => /, planned: /.test(d));
+      expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
+      expect(planned().every((d) => / December, /.test(d))).toBe(true);
+      let count = planned().length;
+      tap('Next month');
+      expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
+      // January starts on a Friday; its first row still has the program week in front.
+      const firstRow = [...screen.getByText('Wk', { selector: '[aria-hidden]' }).parentElement!.children].slice(8, 16);
+      expect(firstRow.map((cell) => cell.textContent).slice(0, 5)).toEqual([expect.stringMatching(/^\d+$/), '', '', '', '']);
+      expect(planned().every((d) => / January, /.test(d))).toBe(true);
+      count += planned().length;
+      while (!isOff('Next month')) {
+        tap('Next month');
+        count += planned().length;
+      }
+      // From week 2, day 5: that day, four weeks of five, less the rest day in week 6.
+      expect(count).toBe(20);
+      expect(days().at(-1)).toMatch(/Test day\..* Week 6$/);
+      tap('Today');
+      expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
+    });
   });
 
   it('goes to the next week with a swipe, and not with a scroll', () => {
@@ -327,7 +348,7 @@ describe('the plan', () => {
     tap('Train');
     tap('Plan');
     const today = buttonsLike(/, today, planned/)[0];
-    expect(buttons('Later weeks')).toHaveLength(1);
+    expect(buttons('Next month')).toHaveLength(1);
     today.focus();
     fireEvent.click(today);
     tap('Close');
@@ -357,7 +378,7 @@ describe('the plan', () => {
     tap('Close');
     // A workout of your own, from before the program.
     tap('Month');
-    while (buttonsLike(/done: Arms/).length === 0) tap('Earlier weeks');
+    while (buttonsLike(/done: Arms/).length === 0) tap('Previous month');
     fireEvent.click(buttonsLike(/done: Arms/)[0]);
     expect(dialog()).toBe('Arms');
   });

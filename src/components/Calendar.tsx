@@ -33,7 +33,7 @@ interface DayGridProps {
   /** Midnight of the first day, and of the day after the last one. */
   from: number;
   to: number;
-  /** Adds a narrow column in front, filled per row from the date of its Monday. */
+  /** Adds a narrow column in front, filled per row from the date of its Monday, which can be in the month before. */
   weekLabel?: (monday: number) => ReactNode;
   /** Draws one day, from its midnight. */
   children: (date: number) => ReactNode;
@@ -52,6 +52,7 @@ export function DayGrid({ from, to, weekLabel, children }: DayGridProps) {
     >
       {weekLabel && <span aria-hidden="true" className="text-t14 text-soft">Wk</span>}
       {WEEKDAYS.map((d) => <span key={d} aria-hidden="true" className="text-t14 text-soft">{d}</span>)}
+      {weekLabel && blanks > 0 && weekLabel(addDays(from, -blanks))}
       {Array.from({ length: blanks }, (_, i) => <span key={`blank-${i}`} />)}
       {dates.map((date, i) => (
         <Fragment key={date}>
@@ -70,18 +71,15 @@ interface DateNumberProps {
   quiet?: boolean;
   /** The day itself is solid clay, so today turns around: a white circle. */
   onClay?: boolean;
-  /** "1 Jan" on the first of a month. */
-  withMonth?: boolean;
   className?: string;
 }
 
 /** The number of a day. Today has a circle around it. */
-export function DateNumber({ date, isToday, quiet, onClay, withMonth, className = '' }: DateNumberProps) {
-  const d = new Date(date);
+export function DateNumber({ date, isToday, quiet, onClay, className = '' }: DateNumberProps) {
   const look = isToday ? (onClay ? 'bg-white text-clay' : 'bg-clay text-white') : quiet ? 'font-normal text-soft' : '';
   return (
     <span className={`grid h-[1.5em] min-w-[1.5em] place-items-center whitespace-nowrap rounded-full !leading-none ${look} ${className}`}>
-      {withMonth && d.getDate() === 1 ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : d.getDate()}
+      {new Date(date).getDate()}
     </span>
   );
 }

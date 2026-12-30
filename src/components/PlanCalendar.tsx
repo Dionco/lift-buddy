@@ -22,9 +22,6 @@ const LIFTS: { lift: MainLift; name: string; letter: string }[] = MAIN_LIFTS.map
   letter: lift[0],
 }));
 
-/** Month shows at least five weeks, and goes back by five. */
-const MONTH = 5 * 7;
-
 interface PlanCalendarProps {
   view: 'week' | 'month';
   weeks: PlannedWeek[];
@@ -51,11 +48,11 @@ export function PlanCalendar({ view, weeks, today, at, onAt, onShowWeek, onOpenD
   const opened = useMemo(() => openSession && buildHistoryModel(sessions).get(openSession), [openSession, sessions]);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  const page = (date: number) => (view === 'week' ? weekOf(date) : monthOf(date, today, calendar));
+  const page = (date: number) => (view === 'week' ? weekOf(date) : monthOf(date));
   const isOn = (date: number, [from, to]: Period) => date >= from && date < to;
   const [from, to] = page(at ?? today);
   const go = (date: number) => onAt(isOn(today, page(date)) ? null : date);
-  const onPrevious = from > calendar.first ? () => go(addDays(from, view === 'week' ? -7 : -MONTH)) : undefined;
+  const onPrevious = from > calendar.first ? () => go(page(addDays(from, -1))[0]) : undefined;
   const onNext = to <= calendar.last ? () => go(to) : undefined;
   const swipe = useSwipe(onPrevious, onNext);
 
@@ -73,7 +70,7 @@ export function PlanCalendar({ view, weeks, today, at, onAt, onShowWeek, onOpenD
           aria-live="polite"
           className="flex-1 whitespace-nowrap text-t24 outline-none max-[383px]:text-t20 max-[359px]:text-t17 max-[359px]:font-strong"
         >
-          {rangeText(from, addDays(to, -1))}
+          {view === 'week' ? rangeText(from, addDays(to, -1)) : format(from, { month: 'long', year: 'numeric' })}
         </h2>
         {!isOn(today, [from, to]) && (
           <button
@@ -89,7 +86,7 @@ export function PlanCalendar({ view, weeks, today, at, onAt, onShowWeek, onOpenD
           </button>
         )}
         <Pager
-          labels={view === 'week' ? ['Previous week', 'Next week'] : ['Earlier weeks', 'Later weeks']}
+          labels={view === 'week' ? ['Previous week', 'Next week'] : ['Previous month', 'Next month']}
           onPrevious={onPrevious}
           onNext={onNext}
         />
@@ -117,18 +114,14 @@ export function PlanCalendar({ view, weeks, today, at, onAt, onShowWeek, onOpenD
   );
 }
 
-/** From a Monday up to the Monday after the last day. */
+/** From the first day up to the day after the last one. */
 type Period = [from: number, to: number];
 
 const weekOf = (date: number): Period => [monday(date), addDays(monday(date), 7)];
 
-/** Month doesn't stop at the end of a calendar month: it runs from last week to the end of the
- *  plan, so everything that is coming is on screen. Before that, it goes back in steps. */
-function monthOf(date: number, today: number, { first, last }: { first: number; last: number }): Period {
-  let to = addDays(monday(last), 7);
-  let from = Math.max(Math.min(addDays(monday(today), -7), addDays(to, -MONTH)), monday(first));
-  while (date < from) [from, to] = [addDays(from, -MONTH), from];
-  return [from, to];
+function monthOf(date: number): Period {
+  const d = new Date(date);
+  return [new Date(d.getFullYear(), d.getMonth(), 1).getTime(), new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime()];
 }
 
 /** "4 to 10 Jan", "28 Dec to 3 Jan" */
@@ -292,7 +285,7 @@ function WeekNumbers({ weeks }: { weeks: PlannedWeek[] }) {
 function MonthCell({ day: { date, entries, isRest }, isToday, onOpen }: { day: CalendarDay; isToday: boolean; onOpen: (entries: CalendarEntry[]) => void }) {
   const shape = 'flex min-h-[3.375rem] flex-col items-center pt-1';
   const quiet = entries.length === 0;
-  const number = <DateNumber date={date} isToday={isToday} quiet={quiet} withMonth className="text-t15 font-strong" />;
+  const number = <DateNumber date={date} isToday={isToday} quiet={quiet} className="text-t15 font-strong" />;
   if (quiet) {
     return (
       <span className={shape} aria-current={isToday ? 'date' : undefined}>
