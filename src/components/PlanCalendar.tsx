@@ -96,7 +96,7 @@ export function PlanCalendar({ view, weeks, today, at, onAt, onShowWeek, onOpenD
           <WeekGrid start={from} today={today} day={calendar.day} weeks={weeks} onOpen={open} onSetMaxes={trainingMaxes ? undefined : onSetMaxes} />
         ) : (
           <div className="mt-1">
-            <DayGrid from={from} to={to} weekLabel={(date) => <WeekNumbers weeks={weeksIn(weeks, date)} />}>
+            <DayGrid from={from} to={to}>
               {(date) => (
                 <MonthCell
                   day={calendar.day(date)}
@@ -271,17 +271,6 @@ function WeekTiles({ entry: { state, title, lifts } }: { entry: CalendarEntry })
   });
 }
 
-/** The program weeks of a row in Month. */
-function WeekNumbers({ weeks }: { weeks: PlannedWeek[] }) {
-  return (
-    <span aria-hidden="true" className="flex flex-col items-center justify-center text-t14">
-      {weeks.map(({ week, place }) => (
-        <span key={week.id} className={place === 'now' ? 'font-strong text-clay' : 'text-soft'}>{week.weekNumber}</span>
-      ))}
-    </span>
-  );
-}
-
 function MonthCell({ day: { date, entries, isRest }, isToday, onOpen }: { day: CalendarDay; isToday: boolean; onOpen: (entries: CalendarEntry[]) => void }) {
   const shape = 'flex min-h-[3.375rem] flex-col items-center pt-1';
   const quiet = entries.length === 0;
@@ -328,7 +317,6 @@ function Legend() {
     <div className="mt-3 flex flex-col gap-1 text-t14 text-soft">
       <p className={row}>
         {LIFTS.map(({ letter, name }) => <span key={letter}><strong className="font-strong text-ink">{letter}</strong> {name}</span>)}
-        <span><strong className="font-strong text-ink">Wk</strong> Program week</span>
       </p>
       <p className={row}>
         <span className={item}><span className="size-4 rounded bg-clay-pale" />Done</span>

@@ -33,33 +33,20 @@ interface DayGridProps {
   /** Midnight of the first day, and of the day after the last one. */
   from: number;
   to: number;
-  /** Adds a narrow column in front, filled per row from the date of its Monday, which can be in the month before. */
-  weekLabel?: (monday: number) => ReactNode;
   /** Draws one day, from its midnight. */
   children: (date: number) => ReactNode;
 }
 
 /** Days in columns from Monday to Sunday. */
-export function DayGrid({ from, to, weekLabel, children }: DayGridProps) {
+export function DayGrid({ from, to, children }: DayGridProps) {
   const blanks = (new Date(from).getDay() + 6) % 7;
   const dates: number[] = [];
   for (let date = from; date < to; date = addDays(date, 1)) dates.push(date);
   return (
-    <div
-      className={`grid text-center text-t15 ${
-        weekLabel ? 'grid-cols-[1.25rem_repeat(7,minmax(0,1fr))] gap-x-[3px] gap-y-1.5 max-[389px]:-mx-2' : 'grid-cols-7 gap-1.5'
-      }`}
-    >
-      {weekLabel && <span aria-hidden="true" className="text-t14 text-soft">Wk</span>}
+    <div className="grid grid-cols-7 gap-1.5 text-center text-t15 max-[389px]:gap-x-[3px]">
       {WEEKDAYS.map((d) => <span key={d} aria-hidden="true" className="text-t14 text-soft">{d}</span>)}
-      {weekLabel && blanks > 0 && weekLabel(addDays(from, -blanks))}
       {Array.from({ length: blanks }, (_, i) => <span key={`blank-${i}`} />)}
-      {dates.map((date, i) => (
-        <Fragment key={date}>
-          {weekLabel && (i + blanks) % 7 === 0 && weekLabel(date)}
-          {children(date)}
-        </Fragment>
-      ))}
+      {dates.map((date) => <Fragment key={date}>{children(date)}</Fragment>)}
     </div>
   );
 }

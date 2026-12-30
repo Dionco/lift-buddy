@@ -295,9 +295,6 @@ describe('the plan', () => {
       let count = planned().length;
       tap('Next month');
       expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
-      // January starts on a Friday; its first row still has the program week in front.
-      const firstRow = [...screen.getByText('Wk', { selector: '[aria-hidden]' }).parentElement!.children].slice(8, 16);
-      expect(firstRow.map((cell) => cell.textContent).slice(0, 5)).toEqual([expect.stringMatching(/^\d+$/), '', '', '', '']);
       expect(planned().every((d) => / January, /.test(d))).toBe(true);
       count += planned().length;
       while (!isOff('Next month')) {
